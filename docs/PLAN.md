@@ -8,7 +8,7 @@ deployed without the owner's go-ahead.
 | P | What | Why | Check |
 | --- | --- | --- | --- |
 | Done | Google API key in `docs/blueprint.md` history: owner confirmed on 2026-11-28 it is no longer active | The repo is public; deleting the file did not remove the key | Owner confirmation |
-| P0 | Remove `localhost.key`/`localhost.crt`; regenerate a local cert outside the repo | A committed private key is never trusted | `git ls-files` has no key files; gitleaks clean on HEAD |
+| Done | Removed `localhost.key`/`localhost.crt` and ignored `*.key`, `*.crt`, `*.pem`; `generate-cert.js` makes a local cert when needed | A committed private key is never trusted | `git ls-files` has no key files; gitleaks clean on HEAD |
 | Decided | Keep the portfolio card while the work happens (owner decision, 2026-11-28); switch it to the live URL when v1 ships | Owner preference | Card updated at launch |
 
 ## Phase 1: clean up

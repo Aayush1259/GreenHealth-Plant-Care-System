@@ -105,3 +105,8 @@ analyze
 .netlify
 
 .genkit/*
+
+# local HTTPS certificates (generate your own; never commit)
+*.key
+*.crt
+*.pem

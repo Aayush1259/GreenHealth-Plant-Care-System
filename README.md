@@ -1,65 +1,60 @@
-# GreenHealth Plant Care System
+# GreenHealth
 
-A comprehensive plant care application that helps users identify plants, detect diseases, and provide care recommendations.
+Take a photo of a houseplant and find out what it is, what is wrong with it, and what
+to do next. Built with Next.js, Firebase and Google Gemini.
 
-## Features
+**Status:** prototype, being rebuilt into v1.0. A live demo link will appear here when
+v1.0 ships. What is changing and why: [PRD](docs/PRD.md) · [technical design](docs/TRD.md)
+· [plan](docs/PLAN.md) · [engineering standards](docs/STANDARDS.md).
 
-- **Plant Identification**: Upload photos to identify plant species
-- **Disease Detection**: Detect plant diseases and get treatment recommendations
-- **Plant Care Reminders**: Set reminders for watering and other plant care tasks
-- **Garden Management**: Track your plants and their growth
-- **AI Assistant**: Get personalized care advice from our GreenAI assistant
+## What it does today
 
-## Technologies Used
+- **Plant identification** from a photo (Gemini through Genkit).
+- **Disease detection** with suggested treatment.
+- **Garden**: save plants and set care reminders (Firebase Auth and Firestore).
+- **Image upload** through Cloudinary.
+- Prototype pages for a community feed and an AI assistant (removed in v1.0).
 
-- Next.js 15
-- React
-- Firebase (Authentication, Firestore, Storage)
-- Tailwind CSS
-- Cloudinary for image processing
-- Google Generative AI for plant identification and disease detection
+Results are AI-generated and can be wrong; they are not professional advice.
 
-## Getting Started
+## Run it locally
 
-### Prerequisites
+You need Node.js 20+, a Firebase project (Auth and Firestore), a Cloudinary account and
+a Google AI Studio key for Gemini.
 
-- Node.js (>= 18.x)
-- npm or yarn
-- Firebase account for backend services
-- Cloudinary account for image hosting (optional)
-- Google AI API key for AI features
-
-### Installation
-
-1. Clone the repository
 ```bash
 git clone https://github.com/Aayush1259/GreenHealth-Plant-Care-System.git
 cd GreenHealth-Plant-Care-System
-```
-
-2. Install dependencies
-```bash
 npm install
+cp .env.example .env.local   # fill in the values below
+npm run dev                  # http://localhost:3001
 ```
 
-3. Set up environment variables by creating a `.env.local` file with the following variables:
-```
-NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_firebase_auth_domain
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_firebase_project_id
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_firebase_storage_bucket
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_firebase_messaging_sender_id
-NEXT_PUBLIC_FIREBASE_APP_ID=your_firebase_app_id
-NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
-NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_cloudinary_upload_preset
-GOOGLE_AI_API_KEY=your_google_ai_api_key
-```
+Environment variables (all listed in [`.env.example`](.env.example)):
 
-4. Start the development server
-```bash
-npm run dev:safe
-```
+| Variable | What it is |
+| --- | --- |
+| `NEXT_PUBLIC_FIREBASE_*` | Firebase web app config (API key, auth domain, project id, storage bucket, sender id, app id) |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Cloudinary upload settings |
+| `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary server credentials (server only) |
+| `GOOGLE_GENAI_API_KEY` | Gemini key used by the identification, diagnosis and assistant flows (server only) |
+| `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Legacy NextAuth settings, removed in v1.0 |
 
-## License
+## Known issues being fixed in v1.0
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+- Next.js 15.2.3 has known security advisories; v1.0 moves to the current patched release.
+- Firestore rules are too open (any visitor can read profiles and diagnoses); v1.0
+  limits every user to their own data, with tests.
+- The identify API has no sign-in or rate limit; v1.0 adds both and a daily cap.
+- Three sign-in paths overlap (Firebase Auth, NextAuth and an in-memory register);
+  v1.0 keeps Firebase Auth only, with guest mode.
+- There are no automated tests yet.
+
+## Tech stack
+
+Next.js (App Router) · React · TypeScript · Tailwind CSS · Firebase Auth and Firestore ·
+Cloudinary · Genkit with Google Gemini.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
