@@ -7,9 +7,9 @@ deployed without the owner's go-ahead.
 
 | P | What | Why | Check |
 | --- | --- | --- | --- |
-| P0 | Owner revokes the Google API key from `docs/blueprint.md` history in Google Cloud Console | The repo is public; deleting the file did not remove the key | Key shows as deleted in the console |
+| Done | Google API key in `docs/blueprint.md` history: owner confirmed on 2026-11-28 it is no longer active | The repo is public; deleting the file did not remove the key | Owner confirmation |
 | P0 | Remove `localhost.key`/`localhost.crt`; regenerate a local cert outside the repo | A committed private key is never trusted | `git ls-files` has no key files; gitleaks clean on HEAD |
-| P0 | Remove the portfolio link until Phase 3 ships | Open data rules on a linked project hurt credibility | Portfolio shows no GreenHealth repo link |
+| Decided | Keep the portfolio card while the work happens (owner decision, 2026-11-28); switch it to the live URL when v1 ships | Owner preference | Card updated at launch |
 
 ## Phase 1: clean up
 

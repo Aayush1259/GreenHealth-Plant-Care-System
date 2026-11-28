@@ -82,7 +82,7 @@ Could (P2): community, offline install (PWA).
 
 ## Dependencies and open questions
 
-- Owner revokes the Google API key found in the repository history (blocking).
+- The Google API key in the repository history is no longer active (owner, 2026-11-28).
 - Gemini usage: a paid tier with a spend cap, or a clear notice if the free tier may
   use uploads for training.
 - Image hosting: Cloudinary free plan (Firebase Storage on new projects needs the paid
