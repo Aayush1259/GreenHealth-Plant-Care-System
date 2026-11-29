@@ -1,35 +1,25 @@
 rules_version = '2';
 
-// Craft rules based on your security requirements and requests paths.
+// Users can read and write only their own images: images only, at most 5 MB.
+// Everything else is denied. (Download URLs the app shows keep working.)
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow public read access to all files
-    match /{allPaths=**} {
-      allow read;
+
+    function isImage() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
     }
-    
-    // Plant images - Allow authenticated users to upload
-    match /plant-images/{userId}/{fileName} {
-      allow write: if request.auth != null && 
-                   request.auth.uid == userId &&
-                   request.resource.size < 5 * 1024 * 1024 && // 5MB
-                   request.resource.contentType.matches('image/.*');
+
+    // Profile pictures: users/{uid}/profile-picture
+    match /users/{userId}/{file=**} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId && isImage();
     }
-    
-    // Disease images - Allow authenticated users to upload
-    match /disease-images/{userId}/{fileName} {
-      allow write: if request.auth != null && 
-                   request.auth.uid == userId &&
-                   request.resource.size < 5 * 1024 * 1024 && // 5MB
-                   request.resource.contentType.matches('image/.*');
-    }
-    
-    // Community post images - Allow authenticated users to upload
-    match /community-images/{userId}/{fileName} {
-      allow write: if request.auth != null && 
-                   request.auth.uid == userId &&
-                   request.resource.size < 5 * 1024 * 1024 && // 5MB
-                   request.resource.contentType.matches('image/.*');
+
+    // Garden plant photos: plants/{email}/{file}
+    match /plants/{email}/{file=**} {
+      allow read, delete: if request.auth != null && request.auth.token.email == email;
+      allow create, update: if request.auth != null && request.auth.token.email == email && isImage();
     }
   }
 }

@@ -1,35 +1,60 @@
 rules_version = '2';
 
+// Every user can read and change only their own data. Anything not matched
+// below is denied. Plants and reminders are owned through the signed-in
+// user's email (the field the app queries on); users and activities by uid.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // User profiles
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function myEmail() {
+      return request.auth.token.email;
+    }
+
+    function ownsByEmail(data) {
+      return signedIn() && myEmail() is string && data.userEmail == myEmail();
+    }
+
+    function smallDoc() {
+      return request.resource.data.size() <= 60;
+    }
+
+    // Profiles. Users may not give themselves a role or change their uid.
     match /users/{userId} {
-      allow read;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if isUser(userId);
+      allow create: if isUser(userId) && smallDoc()
+        && !('role' in request.resource.data)
+        && request.resource.data.get('uid', userId) == userId;
+      allow update: if isUser(userId) && smallDoc()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid', 'createdAt']);
     }
-    
-    // Plant data
+
+    // Garden plants
     match /plants/{plantId} {
-      allow read;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && 
-                         resource.data.userId == request.auth.uid;
+      allow read, delete: if ownsByEmail(resource.data);
+      allow create: if ownsByEmail(request.resource.data) && smallDoc();
+      allow update: if ownsByEmail(resource.data) && ownsByEmail(request.resource.data) && smallDoc();
     }
-    
-    // Disease checks
-    match /diseaseChecks/{checkId} {
-      allow read;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && 
-                         resource.data.userId == request.auth.uid;
+
+    // Care reminders
+    match /reminders/{reminderId} {
+      allow read, delete: if ownsByEmail(resource.data);
+      allow create: if ownsByEmail(request.resource.data) && smallDoc();
+      allow update: if ownsByEmail(resource.data) && ownsByEmail(request.resource.data) && smallDoc();
     }
-    
-    // Community posts
-    match /communityPosts/{postId} {
-      allow read;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && 
-                         resource.data.userId == request.auth.uid;
+
+    // Activity feed on the home page (append-only)
+    match /userActivities/{activityId} {
+      allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid && smallDoc();
+      allow update: if false;
     }
   }
 }

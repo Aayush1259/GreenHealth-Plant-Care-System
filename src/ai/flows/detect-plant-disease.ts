@@ -1,203 +1,110 @@
 'use server';
 
 /**
- * @fileOverview Detects plant diseases from an image and provides information on symptoms, causes, treatments, and prevention methods.
- *
- * - detectPlantDisease - A function that handles the plant disease detection process.
- * - DetectPlantDiseaseInput - The input type for the detectPlantDisease function.
- * - DetectPlantDiseaseOutput - The return type for the detectPlantDisease function.
+ * Checks a plant photo for diseases, pests and stress with Gemini and returns
+ * causes, treatment and prevention. Called from the disease page as a Server
+ * Action; every call passes the checks in src/ai/guard.ts first.
  */
 
-import {ai} from '@/ai/ai-instance';
-import {z} from 'genkit';
-import {getFertilizer, Fertilizer} from '@/services/fertilizer';
-import { processImageUrl } from '@/utils/image-utils';
+import { Type, type Schema } from '@google/genai';
+import { z } from 'zod';
+import { AiGuardError, assertSafeImage, checkAiQuota } from '@/ai/guard';
+import { askAboutImage } from '@/ai/gemini';
 
-const DetectPlantDiseaseInputSchema = z.object({
-  photoUrl: z.string().describe('The URL of the plant photo.'),
-  contentType: z.string().optional().describe('The content type of the image.')
-});
-export type DetectPlantDiseaseInput = z.infer<typeof DetectPlantDiseaseInputSchema>;
-
-const DetectPlantDiseaseOutputSchema = z.object({
-  diseaseDetected: z.boolean().describe('Whether a disease was detected in the plant.'),
-  diseaseName: z.string().nullable().transform(value => value || '').describe('The name of the detected disease.'),
-  detectedPlant: z.string().optional().describe('The name of the plant that was detected.'),
-  quickSummary: z.string().optional().describe('A quick summary of the disease detection.'),
-  plantCondition: z.string().optional().describe('The current condition of the plant.'),
-  symptoms: z.string().optional().describe('The symptoms observed in the plant.'),
-  causes: z.string().optional().describe('The likely causes of the disease.'),
-  treatments: z.string().optional().describe('Recommended treatments for the disease.'),
-  recommendedActions: z.string().optional().describe('Recommended actions to take.'),
-  careInstructions: z.string().optional().describe('Detailed care instructions.'),
-  prevention: z.string().optional().describe('Prevention measures.'),
-  fertilizerRecommendation: z.string().optional().describe('Recommended fertilizer usage.'),
-  ecosystemImpact: z.string().optional().describe('The impact on the ecosystem.'),
-  additionalTips: z.string().optional().describe('Additional tips and information.'),
-  confidence: z.number().optional().describe('Confidence level in disease detection (percentage).'),
-});
-export type DetectPlantDiseaseOutput = z.infer<typeof DetectPlantDiseaseOutputSchema>;
-
-export async function detectPlantDisease(input: DetectPlantDiseaseInput): Promise<DetectPlantDiseaseOutput> {
-  return detectPlantDiseaseFlow(input);
+export interface DetectPlantDiseaseInput {
+  photoUrl: string;
+  contentType?: string;
 }
 
-const getFertilizerInfo = ai.defineTool({
-  name: 'getFertilizerInfo',
-  description: 'Retrieves information about a specific fertilizer.',
-  inputSchema: z.object({
-    fertilizerName: z.string().describe('The name of the fertilizer to retrieve information for.'),
-  }),
-  outputSchema: z.object({
-    name: z.string(),
-    description: z.string(),
-    npk: z.string(),
-  }).nullable(),
-},
-async input => {
-  try {
-    const fertilizer = await getFertilizer(input.fertilizerName);
-    return fertilizer;
-  } catch (e) {
-    return null;
-  }
+const TEXT_FIELDS = [
+  'diseaseName',
+  'detectedPlant',
+  'quickSummary',
+  'plantCondition',
+  'symptoms',
+  'causes',
+  'treatments',
+  'recommendedActions',
+  'careInstructions',
+  'prevention',
+  'fertilizerRecommendation',
+  'ecosystemImpact',
+  'additionalTips',
+] as const;
+
+export type DetectPlantDiseaseOutput = { diseaseDetected: boolean; diseaseName: string; confidence?: number } & Partial<
+  Record<(typeof TEXT_FIELDS)[number], string>
+>;
+
+const OutputSchema = z.object({
+  diseaseDetected: z.boolean().catch(false),
+  // Only a score the model actually gave; never a made-up default.
+  confidence: z.number().min(0).max(100).optional().catch(undefined),
+  ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, z.string().catch('')])),
 });
 
-const prompt = ai.definePrompt({
-  name: 'detectPlantDiseasePrompt',
-  input: {
-    schema: z.object({
-      photoUrl: z.string().describe('The URL of the plant photo.'),
-      contentType: z.string().optional().describe('The content type of the image.')
-    }),
+const text = (description: string) => ({ type: Type.STRING, description });
+
+const RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    diseaseDetected: { type: Type.BOOLEAN, description: 'True if a disease, pest or deficiency is visible' },
+    diseaseName: text('Name of the problem, or empty if the plant looks healthy'),
+    detectedPlant: text('The plant species, as specific as the photo allows'),
+    quickSummary: text('One paragraph overview including urgency (low, medium or high)'),
+    plantCondition: text('Overall health and visible stress signs'),
+    symptoms: text('What is visible in the photo'),
+    causes: text('Most likely causes: disease, pest, environment, nutrients; pathogen names if relevant'),
+    treatments: text('Organic and conventional treatment options'),
+    recommendedActions: text('Step-by-step actions to take now'),
+    careInstructions: text('Watering, light and soil for recovery'),
+    prevention: text('How to stop it coming back'),
+    fertilizerRecommendation: text('Fertiliser type and NPK guidance if relevant, without brand claims'),
+    ecosystemImpact: text('Effect on nearby plants and spread risk'),
+    additionalTips: text('Seasonal or plant-specific advice'),
+    confidence: { type: Type.NUMBER, description: 'Your confidence in the diagnosis, 0 to 100' },
   },
-  output: {
-    schema: DetectPlantDiseaseOutputSchema,
-  },
-  tools: [getFertilizerInfo],
-  prompt: `You are a plant pathologist AI.
-Analyze this image and provide the following:
+  required: ['diseaseDetected', 'detectedPlant', 'quickSummary', 'plantCondition'],
+};
 
-0. Detected Plant:
-   - Identify the plant species visible in the image
-   - Be specific about the variety if possible
+const PROMPT = `You are a plant pathologist. Examine this plant photo.
 
-1. Quick Summary:
-   - Provide a one-paragraph overview of your findings
-   - Include urgency level (low/medium/high) based on severity
+Say which plant it is, whether a disease, pest, nutrient deficiency or environmental stress is
+visible, how urgent it is, the likely causes, what to do now (organic and conventional options),
+recovery care, prevention, fertiliser guidance if relevant, effects on nearby plants, and extra
+tips. Give your confidence from 0 to 100. If the photo is unclear or does not show a plant, say
+so in quickSummary and set a low confidence. Do not invent details you cannot see or reasonably know.`;
 
-2. Plant Condition:
-   - Describe the overall health status
-   - Note any visible stress indicators
-
-3. Likely Causes:
-   - List the most probable causes for the observed condition
-   - Specify if it's a disease, pest, environmental stress, nutrient deficiency, etc.
-   - Include the scientific name of any pathogens if applicable
-
-4. Recommended Actions:
-   - Provide step-by-step instructions for immediate treatment
-   - Include organic and conventional options
-   - Specify application methods and frequencies
-
-5. Care Instructions:
-   - Detail optimal watering, light, and soil requirements
-   - Include any special needs for recovery
-
-6. Prevention Guide:
-   - Outline strategies to prevent recurrence
-   - Address environmental and care factors that contribute to problems
-
-7. Additional Tips:
-   - Provide specialized advice for this specific plant/condition
-   - Include any seasonal considerations
-
-8. Ecosystem Impact:
-   - Explain how this condition might affect surrounding plants
-   - Note any potential spread concerns
-
-9. Basic Disease Information:
-   - If a disease is detected, provide background information
-   - Include pathogen type, life cycle, and typical progression
-
-10. Detailed Care Instructions:
-    - Provide a comprehensive recovery plan
-    - Include fertilization recommendations with specific products if appropriate
-    - Specify long-term care adjustments needed
-
-Please be thorough and specific in your analysis. Provide a confidence score (percentage) for your diagnosis.
-
-{{media url=photoUrl}}
-`,
-});
-
-const detectPlantDiseaseFlow = ai.defineFlow<
-  typeof DetectPlantDiseaseInputSchema,
-  typeof DetectPlantDiseaseOutputSchema
->({
-  name: 'detectPlantDiseaseFlow',
-  inputSchema: DetectPlantDiseaseInputSchema,
-  outputSchema: DetectPlantDiseaseOutputSchema,
-}, async input => {
-  // Use the new utility function to process the image URL
+export async function detectPlantDisease(input: DetectPlantDiseaseInput): Promise<DetectPlantDiseaseOutput> {
   try {
-    const { processedUrl, contentType } = await processImageUrl(input.photoUrl, input.contentType || 'image/jpeg');
-    
-    const processedInput = {
-      photoUrl: processedUrl,
-      contentType: contentType
-    };
-    
-    console.log("detectPlantDiseaseFlow input:", { 
-      url: processedInput.photoUrl.substring(0, 50) + "...", 
-      contentType: processedInput.contentType 
-    });
-
-    try {
-      const {output} = await prompt(processedInput);
-      
-      // Ensure all required fields are present and match the output schema types
-      return {
-        diseaseDetected: output?.diseaseName ? true : false,
-        diseaseName: output?.diseaseName || '', // Empty string instead of null to match schema
-        detectedPlant: output?.detectedPlant || "Unknown Plant",
-        quickSummary: output?.quickSummary || "Analysis completed",
-        plantCondition: output?.plantCondition || "See details below",
-        symptoms: output?.symptoms || "",
-        causes: output?.causes || "",
-        treatments: output?.treatments || "",
-        recommendedActions: output?.recommendedActions || "Monitor plant health",
-        careInstructions: output?.careInstructions || "",
-        prevention: output?.prevention || "",
-        fertilizerRecommendation: output?.fertilizerRecommendation || "",
-        ecosystemImpact: output?.ecosystemImpact || "",
-        additionalTips: output?.additionalTips || "",
-        confidence: output?.confidence || 85, // Default confidence if not provided
-      };
-    } catch (promptError) {
-      console.error("Error in plant disease prompt:", promptError);
-      // Return a graceful default response on prompt error
-      return {
-        diseaseDetected: false,
-        diseaseName: '', // Empty string instead of null to match schema
-        detectedPlant: "Unknown Plant",
-        quickSummary: "The analysis could not be completed due to a processing error.",
-        plantCondition: "Unable to determine",
-        recommendedActions: "Please try again with a clearer image or contact support if the issue persists.",
-        confidence: 0
-      };
-    }
+    assertSafeImage(input?.photoUrl);
+    await checkAiQuota();
   } catch (error) {
-    console.error("Error in plant disease detection:", error);
-    // Return a graceful default response on error
+    // Server Action errors are hidden in production, so return the reason as a result.
+    if (error instanceof AiGuardError) {
+      return { diseaseDetected: false, diseaseName: '', plantCondition: 'Not analysed', quickSummary: error.message };
+    }
+    throw error;
+  }
+
+  try {
+    const out = OutputSchema.parse(await askAboutImage(input.photoUrl, PROMPT, RESPONSE_SCHEMA)) as DetectPlantDiseaseOutput;
+    return {
+      ...out,
+      diseaseDetected: Boolean(out.diseaseDetected && out.diseaseName),
+      detectedPlant: out.detectedPlant || 'Unknown Plant',
+      quickSummary: out.quickSummary || 'Analysis completed',
+      plantCondition: out.plantCondition || 'See details below',
+    };
+  } catch (error) {
+    console.error('detectPlantDisease failed:', error instanceof Error ? error.message : error);
     return {
       diseaseDetected: false,
-      diseaseName: '', // Empty string instead of null to match schema
-      detectedPlant: "Unknown Plant",
-      quickSummary: "The analysis could not be completed due to a technical error.",
-      plantCondition: "Unable to determine",
-      recommendedActions: "Please try again later or contact support if the issue persists.",
-      confidence: 0
+      diseaseName: '',
+      detectedPlant: 'Unknown Plant',
+      quickSummary: 'The analysis could not be completed right now. Please try again in a moment.',
+      plantCondition: 'Unable to determine',
+      recommendedActions: 'Try again with a clear, well-lit photo of the affected leaves.',
     };
   }
-});
+}

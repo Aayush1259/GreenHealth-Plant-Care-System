@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Photos reach the AI flows as data URLs; the default 1 MB limit rejected most
+  // phone photos. src/ai/guard.ts caps images at 5 MB, so allow a little more.
+  experimental: {
+    serverActions: { bodySizeLimit: '6mb' },
+  },
   images: {
     // Only the hosts the app actually loads images from
     remotePatterns: [

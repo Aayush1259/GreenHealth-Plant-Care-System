@@ -18,17 +18,17 @@ deployed without the owner's go-ahead.
 | Done | Deleted NextAuth, the Prisma stub and every route using it, the in-memory register, `/api/test`, `/test-db`, `/api/upload` and the `use server` Cloudinary helper (it exposed upload and delete to any browser), `*.disabled`, `temp.ts`, unused scripts, `functions/`, the unused ESLint config, Remote Config, Data Connect and Realtime Database config, 23 unused modules and 28 unused packages; Firebase web config now read from env | Dead and broken paths | Build passes; removed routes return 404 |
 | Done | Removed community and assistant pages; bottom nav is Home, Garden, Profile | Out of v1 scope | Routes return 404 |
 | Done | Removed the `postinstall` shim and the missing local `dataconnect-generated` dependency that broke `npm install`; removed `ignoreBuildErrors` and fixed the hidden type error (profile preferences called an unimported function) | Builds must be honest | Clean install, type check and build pass |
-| Done (partly) | Next.js 15.5.29 and non-breaking fixes: critical 10 → 0, high 49 → 17. The 17 left are in Firebase, Genkit and Zod and need major upgrades; tracked in Phase 2 | Critical RCE and 49 high findings | `npm audit`: 0 critical |
+| Done | Next.js 15.5.29; Genkit replaced by the official `@google/genai` SDK (removed 524 packages); Zod 4; patched grpc-js, PostCSS and uuid via overrides; Vitest 5; ESLint 9.39: `npm audit` 0 vulnerabilities (was 10 critical, 49 high) | Critical RCE and 49 high findings | `npm audit`: 0 critical |
 
 ## Phase 2: secure the data and the AI route
 
 | P | What | Why | Check |
 | --- | --- | --- | --- |
-| P0 | New Firestore rules per TRD §3 with emulator tests | Users see only their own data | All rules tests pass in CI |
-| P0 | `POST /api/diagnose` with token check, per-uid limit, daily cap, kill switch, no arbitrary URLs | Cost and SSRF control | Tests for 401, 429, `daily_limit`, `AI_ENABLED=false` |
+| Done (rules) | Firestore and Storage rules for the current data model: users reach only their own profile, plants, reminders, activity and images; no self-assigned roles; images only, 5 MB. Emulator tests still to add | Users see only their own data | Rules reviewed; emulator tests pending |
+| Done (partly) | AI Server Actions now check the image (no arbitrary URLs: blocks SSRF), a per-visitor hourly limit, a daily cap and an `AI_ENABLED` switch; the unused `/api/identify` route and unguarded exports were removed; the fake confidence default and stub fertiliser tool were removed. Still to do: limits tied to a verified sign-in | Cost and SSRF control | 20 Vitest tests |
 | P0 | Cloudinary signed uploads into `uid` folders, EXIF stripped | Privacy; stop strangers hosting files | Upload test checks folder and missing GPS tags |
 | P1 | App Check on Firestore | Blocks scripted abuse | Requests without App Check are rejected in staging |
-| P0 | Major upgrades for Firebase, Genkit and Zod to clear the remaining 17 high advisories | Phase 1 could only apply non-breaking fixes | `npm audit --audit-level=high` passes |
+| Done | Cleared the remaining high advisories (see Phase 1) | | `npm audit`: 0 |
 
 ## Phase 3: the v1 product
 

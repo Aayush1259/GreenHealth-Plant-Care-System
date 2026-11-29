@@ -1,14 +1,4 @@
-import { 
-  doc, 
-  getDoc, 
-  setDoc, 
-  updateDoc, 
-  serverTimestamp, 
-  collection, 
-  query, 
-  where, 
-  getDocs 
-} from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { firestore } from '@/lib/firebase';
 import { User } from 'firebase/auth';
 import { Timestamp } from 'firebase/firestore';
@@ -91,24 +81,6 @@ export const updateUserProfile = async (uid: string, data: Partial<UserProfile>)
     });
   } catch (error) {
     console.error('Error updating user profile:', error);
-    throw error;
-  }
-};
-
-export const getUserByEmail = async (email: string): Promise<UserProfile | null> => {
-  try {
-    const usersRef = collection(firestore, 'users');
-    const q = query(usersRef, where('email', '==', email));
-    const querySnapshot = await getDocs(q);
-    
-    if (!querySnapshot.empty) {
-      const userDoc = querySnapshot.docs[0];
-      return userDoc.data() as UserProfile;
-    }
-    
-    return null;
-  } catch (error) {
-    console.error('Error fetching user by email:', error);
     throw error;
   }
 };

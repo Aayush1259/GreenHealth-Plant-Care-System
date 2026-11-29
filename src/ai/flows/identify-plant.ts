@@ -1,43 +1,68 @@
-// src/ai/flows/identify-plant.ts
 'use server';
 
 /**
- * @fileOverview Identifies the species of a plant from an image and provides information about it.
+ * Identifies a plant from a photo with Gemini and returns care information.
+ * Called from the identify page as a Server Action; every call passes the
+ * checks in src/ai/guard.ts first.
  */
 
-import { ai } from '@/ai/ai-instance';
-import { z } from 'genkit';
-import { processImageUrl } from '@/utils/image-utils';
+import { Type, type Schema } from '@google/genai';
+import { z } from 'zod';
+import { AiGuardError, assertSafeImage, checkAiQuota } from '@/ai/guard';
+import { askAboutImage } from '@/ai/gemini';
 
-const IdentifyPlantInputSchema = z.object({
-  photoUrl: z.string().describe('The URL of the plant photo.'),
-  contentType: z.string().optional().describe('The content type of the image.'),
-  imageFile: z
-    .custom<File | Blob>((val) => {
-      // Allow undefined/null for server-side calls
-      if (!val && typeof window === 'undefined') return true;
-      if (!val) return false;
-      return val instanceof File || val instanceof Blob;
-    }, 'Must be a File or Blob object')
-    .optional()
-    .describe('The image file of the plant.'),
-});
-export type IdentifyPlantInput = z.infer<typeof IdentifyPlantInputSchema>;
+const FIELDS = [
+  'commonName',
+  'scientificName',
+  'careTips',
+  'detailedAnalysis',
+  'growthHabit',
+  'lifespan',
+  'lightRequirements',
+  'waterRequirements',
+  'soilPreferences',
+  'suitableLocations',
+  'ecosystemImpact',
+] as const;
 
-const IdentifyPlantOutputSchema = z.object({
-  commonName: z.string().describe('The common name of the identified plant.'),
-  scientificName: z.string().describe('The scientific name of the identified plant.'),
-  careTips: z.string().describe('Tips on how to care for the identified plant.'),
-  detailedAnalysis: z.string().optional().describe('Detailed analysis of the plant.'),
-  growthHabit: z.string().optional().describe('The growth habit of the plant.'),
-  lifespan: z.string().optional().describe('The typical lifespan of the plant.'),
-  lightRequirements: z.string().optional().describe('The light requirements for the plant.'),
-  waterRequirements: z.string().optional().describe('The water requirements for the plant.'),
-  soilPreferences: z.string().optional().describe('The soil preferences for the plant.'),
-  suitableLocations: z.string().optional().describe('Suitable locations for growing the plant.'),
-  ecosystemImpact: z.string().optional().describe('The ecological impact of the plant, including benefits to wildlife, pollinators, and environmental contributions.'),
-});
-export type IdentifyPlantOutput = z.infer<typeof IdentifyPlantOutputSchema>;
+export type IdentifyPlantOutput = Record<(typeof FIELDS)[number], string>;
+
+const OutputSchema = z.object(Object.fromEntries(FIELDS.map((f) => [f, z.string().catch('')])) as Record<
+  (typeof FIELDS)[number],
+  z.ZodCatch<z.ZodString>
+>);
+
+const RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    commonName: { type: Type.STRING, description: 'Common name of the plant' },
+    scientificName: { type: Type.STRING, description: 'Scientific name (genus and species)' },
+    careTips: { type: Type.STRING, description: 'Care and maintenance tips as bullet points' },
+    detailedAnalysis: { type: Type.STRING, description: 'What in the photo supports the identification' },
+    growthHabit: { type: Type.STRING },
+    lifespan: { type: Type.STRING },
+    lightRequirements: { type: Type.STRING },
+    waterRequirements: { type: Type.STRING },
+    soilPreferences: { type: Type.STRING },
+    suitableLocations: { type: Type.STRING, description: 'Indoor, outdoor, climate zones' },
+    ecosystemImpact: { type: Type.STRING, description: 'Benefits to wildlife, pollinators and soil' },
+  },
+  required: ['commonName', 'scientificName', 'careTips'],
+};
+
+const PROMPT = `You are an expert botanist. Identify the plant in this photo.
+
+Give the common name and scientific name, then care tips (as bullet points), growth habit,
+lifespan, light, water and soil needs, suitable locations, and its ecosystem impact
+(wildlife, pollinators, soil, biodiversity). In detailedAnalysis, say which visible features
+support your identification. If the photo does not show a plant, or you cannot tell,
+set commonName to "Unknown Plant" and explain why in detailedAnalysis. Do not invent details
+you cannot see or reasonably know.`;
+
+function fallback(commonName: string, message: string): IdentifyPlantOutput {
+  const empty = Object.fromEntries(FIELDS.map((f) => [f, ''])) as IdentifyPlantOutput;
+  return { ...empty, commonName, careTips: message, detailedAnalysis: message };
+}
 
 interface IdentifyPlantParams {
   photoUrl: string;
@@ -45,163 +70,26 @@ interface IdentifyPlantParams {
   imageFile?: File | Blob;
 }
 
-/**
- * Public API: never throws, always returns a full IdentifyPlantOutput.
- */
-export async function identifyPlant({
-  photoUrl,
-  contentType,
-  imageFile,
-}: IdentifyPlantParams): Promise<IdentifyPlantOutput> {
+/** Public API: never throws, always returns a full IdentifyPlantOutput. */
+export async function identifyPlant({ photoUrl }: IdentifyPlantParams): Promise<IdentifyPlantOutput> {
   try {
-    return await identifyPlantFlow({
-      photoUrl,
-      contentType: contentType || '',
-      ...(imageFile ? { imageFile } : {}),
-    });
+    assertSafeImage(photoUrl);
+    await checkAiQuota();
   } catch (error) {
-    console.error('identifyPlant wrapper error:', error);
+    // Server Action errors are hidden in production, so return the reason as a result.
+    if (error instanceof AiGuardError) return fallback('Photo not analysed', error.message);
+    throw error;
+  }
+
+  try {
+    const parsed = OutputSchema.parse(await askAboutImage(photoUrl, PROMPT, RESPONSE_SCHEMA));
     return {
-      commonName: 'Unknown Plant',
-      scientificName: 'Species not identified',
-      careTips: '',
-      detailedAnalysis: '',
-      growthHabit: '',
-      lifespan: '',
-      lightRequirements: '',
-      waterRequirements: '',
-      soilPreferences: '',
-      suitableLocations: '',
-      ecosystemImpact: '',
+      ...parsed,
+      commonName: parsed.commonName || 'Unknown Plant',
+      scientificName: parsed.scientificName || 'Species not identified',
     };
+  } catch (error) {
+    console.error('identifyPlant failed:', error instanceof Error ? error.message : error);
+    return fallback('Unknown Plant', 'The plant could not be analysed right now. Please try again in a moment.');
   }
 }
-
-/**
- * Server-side only variant, also never throws.
- */
-export async function serverIdentifyPlant(
-  photoUrl: string,
-  contentType: string = 'image/jpeg'
-): Promise<IdentifyPlantOutput> {
-  try {
-    return await identifyPlantFlow({ photoUrl, contentType });
-  } catch (error) {
-    console.error('serverIdentifyPlant error:', error);
-    return {
-      commonName: 'Error Processing Request',
-      scientificName: 'Processing Error',
-      careTips: 'Our AI service is currently unavailable. Please try again later.',
-      detailedAnalysis: 'There was a problem processing your request. Please try again later.',
-      growthHabit: '',
-      lifespan: '',
-      lightRequirements: '',
-      waterRequirements: '',
-      soilPreferences: '',
-      suitableLocations: '',
-      ecosystemImpact: '',
-    };
-  }
-}
-
-const prompt = ai.definePrompt({
-  name: 'identifyPlantPrompt',
-  input: {
-    schema: z.object({
-      photoUrl: z.string(),
-      contentType: z.string().optional(),
-    }),
-  },
-  output: {
-    schema: IdentifyPlantOutputSchema,
-  },
-  prompt: `You are an expert botanist. Identify the plant species in the image provided.
-
-Analyze the image carefully and provide detailed information about the plant species, including:
-1. Common name
-2. Scientific name (genus and species)
-3. Care tips and maintenance requirements
-4. Growth habit and physical characteristics 
-5. Light, water, and soil requirements
-6. Suitable growing locations (indoor, outdoor, etc.)
-7. Lifespan and growth cycle
-8. Ecosystem impact - describe how this plant contributes to the ecosystem, such as:
-   - Benefits to wildlife (e.g., food source, shelter)
-   - Support for pollinators (bees, butterflies, etc.)
-   - Soil health contributions
-   - Carbon sequestration or other environmental benefits
-   - Native habitat restoration potential
-   - Biodiversity value
-
-Format your analysis as structured data. For care tips, use bullet points. For ecosystem impact, list specific benefits with brief explanations.
-
-Photo: {{media url=photoUrl}}`,
-});
-
-export const identifyPlantFlow = ai.defineFlow<
-  typeof IdentifyPlantInputSchema,
-  typeof IdentifyPlantOutputSchema
->(
-  {
-    name: 'identifyPlantFlow',
-    inputSchema: IdentifyPlantInputSchema,
-    outputSchema: IdentifyPlantOutputSchema,
-  },
-  async (input) => {
-    try {
-      const { processedUrl, contentType } = await processImageUrl(
-        input.photoUrl,
-        input.contentType || 'image/jpeg'
-      );
-
-      const result = await prompt({ photoUrl: processedUrl, contentType });
-      const out = result?.output;
-
-      if (out) {
-        return {
-          commonName: out.commonName || 'Unknown Plant',
-          scientificName: out.scientificName || 'Species not identified',
-          careTips: out.careTips || '',
-          detailedAnalysis: out.detailedAnalysis || '',
-          growthHabit: out.growthHabit || '',
-          lifespan: out.lifespan || '',
-          lightRequirements: out.lightRequirements || '',
-          waterRequirements: out.waterRequirements || '',
-          soilPreferences: out.soilPreferences || '',
-          suitableLocations: out.suitableLocations || '',
-          ecosystemImpact: out.ecosystemImpact || (out as any).potentialProblems || '',
-        };
-      } else {
-        console.error('AI prompt returned no output');
-        return {
-          commonName: 'Unknown Plant',
-          scientificName: 'Species not identified',
-          careTips: '',
-          detailedAnalysis: '',
-          growthHabit: '',
-          lifespan: '',
-          lightRequirements: '',
-          waterRequirements: '',
-          soilPreferences: '',
-          suitableLocations: '',
-          ecosystemImpact: '',
-        };
-      }
-    } catch (err) {
-      console.error('identifyPlantFlow error:', err);
-      return {
-        commonName: 'Unknown Plant',
-        scientificName: 'Species not identified',
-        careTips: '',
-        detailedAnalysis: '',
-        growthHabit: '',
-        lifespan: '',
-        lightRequirements: '',
-        waterRequirements: '',
-        soilPreferences: '',
-        suitableLocations: '',
-        ecosystemImpact: '',
-      };
-    }
-  }
-);
