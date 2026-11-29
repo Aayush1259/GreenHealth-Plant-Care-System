@@ -9,7 +9,7 @@
  * development falls back to the unsigned preset) or the token is not valid.
  */
 import { createHash } from 'node:crypto';
-import { requireUser } from '@/ai/guard';
+import { verifyIdToken } from '@/ai/auth';
 
 export interface UploadSignature {
   cloudName: string;
@@ -28,13 +28,17 @@ export async function signImageUpload(idToken: string | undefined): Promise<Uplo
   const secret = process.env.CLOUDINARY_API_SECRET;
   if (!cloudName || !apiKey || !secret) return null;
 
-  let uid: string | null;
+  // Only members get storage. Guests can still analyse a photo: it is sent to the AI
+  // directly and never stored.
+  if (typeof idToken !== 'string' || idToken.length === 0) return null;
+  let uid: string;
   try {
-    uid = await requireUser(idToken);
+    const user = await verifyIdToken(idToken);
+    if (user.anonymous) return null;
+    uid = user.uid;
   } catch {
     return null;
   }
-  if (!uid) return null;
 
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = `greenhealth/users/${uid}`;

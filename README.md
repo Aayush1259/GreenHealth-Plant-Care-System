@@ -66,9 +66,11 @@ npm run build
 - **Row-level access:** Firestore rules give each member access to their own profile,
   plants, reminders and activity only; guests cannot write anything; nobody can give
   themselves a role. Storage rules allow only images up to 5 MB in the user's own folder.
-- **Private uploads:** with `CLOUDINARY_API_KEY`/`CLOUDINARY_API_SECRET` set, every
-  Cloudinary upload is signed by the server for that user's folder and image formats
-  only. Delete the unsigned upload preset in Cloudinary before going live.
+- **Signed uploads:** with `CLOUDINARY_API_KEY`/`CLOUDINARY_API_SECRET` set, every
+  Cloudinary upload is signed by the server for a signed-in member's own folder and image
+  formats only; guests cannot store files (their photo goes straight to the AI). Delete the
+  unsigned upload preset in Cloudinary before going live. Note that Cloudinary delivery URLs
+  are public links: anyone with the exact URL can view that image.
 - **Headers:** HSTS, a Content Security Policy that blocks framing and plugins, nosniff,
   referrer and permissions policies. AI output is shown as plain text, never run.
 - **Dependencies:** `npm audit` reports no known vulnerabilities. There are no admin pages,
