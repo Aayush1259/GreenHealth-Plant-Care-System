@@ -8,12 +8,14 @@
 
 import { Type, type Schema } from '@google/genai';
 import { z } from 'zod';
-import { AiGuardError, assertSafeImage, checkAiQuota } from '@/ai/guard';
+import { AiGuardError, guardAiCall } from '@/ai/guard';
 import { askAboutImage } from '@/ai/gemini';
 
 export interface DetectPlantDiseaseInput {
   photoUrl: string;
   contentType?: string;
+  /** Firebase ID token of the signed-in or guest user (verified on the server). */
+  idToken?: string;
 }
 
 const TEXT_FIELDS = [
@@ -77,8 +79,7 @@ so in quickSummary and set a low confidence. Do not invent details you cannot se
 
 export async function detectPlantDisease(input: DetectPlantDiseaseInput): Promise<DetectPlantDiseaseOutput> {
   try {
-    assertSafeImage(input?.photoUrl);
-    await checkAiQuota();
+    await guardAiCall(input?.photoUrl, input?.idToken);
   } catch (error) {
     // Server Action errors are hidden in production, so return the reason as a result.
     if (error instanceof AiGuardError) {

@@ -64,9 +64,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Listen for auth state changes and fetch profile
   useEffect(() => {
     setLoading(true); // Start loading when auth state might change
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      // Guests get an anonymous Firebase account only so AI requests can be verified.
+      // To the rest of the app they are signed out: no profile, no garden.
+      const user = firebaseUser && !firebaseUser.isAnonymous ? firebaseUser : null;
       setUser(user);
-      
+
       if (user) {
         try {
           const profile = await getUserProfile(user.uid);

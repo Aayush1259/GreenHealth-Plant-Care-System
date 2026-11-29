@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { detectPlantDisease } from "@/ai/flows/detect-plant-disease";
+import { getAiToken } from "@/lib/ai-token";
 import { useToast } from "@/hooks/use-toast";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -366,12 +367,11 @@ export default function DiseaseDetectionPage() {
         contentType 
       });
       
-      const result = await detectPlantDisease({ 
+      const result = await detectPlantDisease({
         photoUrl: processedUrl,
-        contentType
+        contentType,
+        idToken: await getAiToken(),
       });
-      
-      console.log("Disease detection results:", result);
       
       // Create a default/fallback result if the API returns undefined or null
       const safeResult = result || {

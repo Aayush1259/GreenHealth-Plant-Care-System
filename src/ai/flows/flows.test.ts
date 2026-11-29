@@ -5,6 +5,14 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-forwarded
 const askAboutImage = vi.fn();
 vi.mock('@/ai/gemini', () => ({ askAboutImage: (...args: unknown[]) => askAboutImage(...args) }));
 
+// Accept only one token, as if Google had signed it for our project.
+vi.mock('@/ai/auth', () => ({
+  verifyIdToken: async (token: string) => {
+    if (token !== 'good-token') throw new Error('invalid signature');
+    return { uid: 'user-1', anonymous: true };
+  },
+}));
+
 const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==';
 
 beforeEach(() => {
@@ -16,14 +24,14 @@ describe('identifyPlant', () => {
   it('returns the model answer with every field filled', async () => {
     askAboutImage.mockResolvedValue({ commonName: 'Monstera', scientificName: 'Monstera deliciosa', careTips: '- Bright, indirect light' });
     const { identifyPlant } = await import('./identify-plant');
-    const out = await identifyPlant({ photoUrl: photo });
+    const out = await identifyPlant({ photoUrl: photo, idToken: 'good-token' });
     expect(out.commonName).toBe('Monstera');
     expect(out.lifespan).toBe('');
   });
 
   it('refuses links to other sites without calling Gemini', async () => {
     const { identifyPlant } = await import('./identify-plant');
-    const out = await identifyPlant({ photoUrl: 'https://evil.example/x.jpg' });
+    const out = await identifyPlant({ photoUrl: 'https://evil.example/x.jpg', idToken: 'good-token' });
     expect(out.commonName).toBe('Photo not analysed');
     expect(askAboutImage).not.toHaveBeenCalled();
   });
@@ -31,7 +39,7 @@ describe('identifyPlant', () => {
   it('returns a friendly fallback when Gemini fails', async () => {
     askAboutImage.mockRejectedValue(new Error('quota exceeded'));
     const { identifyPlant } = await import('./identify-plant');
-    const out = await identifyPlant({ photoUrl: photo });
+    const out = await identifyPlant({ photoUrl: photo, idToken: 'good-token' });
     expect(out.commonName).toBe('Unknown Plant');
     expect(out.careTips).toMatch(/try again/i);
     expect(JSON.stringify(out)).not.toContain('quota');
@@ -42,7 +50,7 @@ describe('detectPlantDisease', () => {
   it('never makes up a confidence score', async () => {
     askAboutImage.mockResolvedValue({ diseaseDetected: true, diseaseName: 'Powdery mildew', detectedPlant: 'Rose', quickSummary: 'Medium urgency', plantCondition: 'Stressed' });
     const { detectPlantDisease } = await import('./detect-plant-disease');
-    const out = await detectPlantDisease({ photoUrl: photo });
+    const out = await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' });
     expect(out.diseaseDetected).toBe(true);
     expect(out.confidence).toBeUndefined();
   });
@@ -50,21 +58,39 @@ describe('detectPlantDisease', () => {
   it('keeps a real confidence score and drops impossible ones', async () => {
     askAboutImage.mockResolvedValueOnce({ diseaseDetected: false, confidence: 72, detectedPlant: 'Fern', quickSummary: 'Healthy', plantCondition: 'Good' });
     const { detectPlantDisease } = await import('./detect-plant-disease');
-    expect((await detectPlantDisease({ photoUrl: photo })).confidence).toBe(72);
+    expect((await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' })).confidence).toBe(72);
     askAboutImage.mockResolvedValueOnce({ diseaseDetected: false, confidence: 640, detectedPlant: 'Fern', quickSummary: 'Healthy', plantCondition: 'Good' });
-    expect((await detectPlantDisease({ photoUrl: photo })).confidence).toBeUndefined();
+    expect((await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' })).confidence).toBeUndefined();
   });
 
   it('does not report a disease without a name', async () => {
     askAboutImage.mockResolvedValue({ diseaseDetected: true, diseaseName: '', detectedPlant: 'Basil', quickSummary: 'x', plantCondition: 'y' });
     const { detectPlantDisease } = await import('./detect-plant-disease');
-    expect((await detectPlantDisease({ photoUrl: photo })).diseaseDetected).toBe(false);
+    expect((await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' })).diseaseDetected).toBe(false);
   });
 
   it('refuses internal addresses without calling Gemini', async () => {
     const { detectPlantDisease } = await import('./detect-plant-disease');
-    const out = await detectPlantDisease({ photoUrl: 'https://169.254.169.254/latest/meta-data' });
+    const out = await detectPlantDisease({ photoUrl: 'https://169.254.169.254/latest/meta-data', idToken: 'good-token' });
     expect(out.plantCondition).toBe('Not analysed');
+    expect(askAboutImage).not.toHaveBeenCalled();
+  });
+});
+
+describe('sign-in checks', () => {
+  it('refuses calls without a token, without calling Gemini', async () => {
+    const { identifyPlant } = await import('./identify-plant');
+    const out = await identifyPlant({ photoUrl: photo });
+    expect(out.commonName).toBe('Photo not analysed');
+    expect(out.careTips).toMatch(/refresh the page/i);
+    expect(askAboutImage).not.toHaveBeenCalled();
+  });
+
+  it('refuses forged or expired tokens', async () => {
+    const { detectPlantDisease } = await import('./detect-plant-disease');
+    const out = await detectPlantDisease({ photoUrl: photo, idToken: 'forged' });
+    expect(out.plantCondition).toBe('Not analysed');
+    expect(out.quickSummary).toMatch(/session has expired/i);
     expect(askAboutImage).not.toHaveBeenCalled();
   });
 });

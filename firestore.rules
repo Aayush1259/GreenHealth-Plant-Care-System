@@ -10,8 +10,13 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Guests get an anonymous account only so AI calls can be verified; they cannot write data.
+    function isMember() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
     function isUser(uid) {
-      return signedIn() && request.auth.uid == uid;
+      return isMember() && request.auth.uid == uid;
     }
 
     function myEmail() {
@@ -53,7 +58,7 @@ service cloud.firestore {
     // Activity feed on the home page (append-only)
     match /userActivities/{activityId} {
       allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
-      allow create: if signedIn() && request.resource.data.userId == request.auth.uid && smallDoc();
+      allow create: if isMember() && request.resource.data.userId == request.auth.uid && smallDoc();
       allow update: if false;
     }
   }

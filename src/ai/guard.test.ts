@@ -5,6 +5,8 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-forwarded-for': forwardedFor }),
 }));
 
+vi.mock('@/ai/auth', () => ({ verifyIdToken: async () => ({ uid: 'u', anonymous: true }) }));
+
 const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 async function freshGuard() {
@@ -73,5 +75,42 @@ describe('checkAiQuota', () => {
     await checkAiQuota();
     forwardedFor = '192.0.2.3';
     await expect(checkAiQuota()).rejects.toMatchObject({ code: 'daily_limit' });
+  });
+});
+
+describe('file signatures', () => {
+  it('rejects a data URL that claims to be an image but is not', async () => {
+    const { assertSafeImage, AiGuardError } = await freshGuard();
+    const html = 'data:image/png;base64,' + Buffer.from('<html><script>alert(1)</script></html>').toString('base64');
+    expect(() => assertSafeImage(html)).toThrow(AiGuardError);
+  });
+
+  it('accepts real JPEG, PNG and WebP headers', async () => {
+    const { assertSafeImage } = await freshGuard();
+    const b64 = (bytes: number[]) => Buffer.from(bytes).toString('base64');
+    expect(() => assertSafeImage('data:image/jpeg;base64,' + b64([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]))).not.toThrow();
+    expect(() => assertSafeImage(tinyPng)).not.toThrow();
+    const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBPVP8 ')]);
+    expect(() => assertSafeImage('data:image/webp;base64,' + webp.toString('base64'))).not.toThrow();
+  });
+});
+
+describe('requireUser', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('needs a token by default', async () => {
+    const { requireUser } = await freshGuard();
+    await expect(requireUser(undefined)).rejects.toMatchObject({ code: 'unauthenticated' });
+  });
+
+  it('returns the verified uid', async () => {
+    const { requireUser } = await freshGuard();
+    await expect(requireUser('any-valid')).resolves.toBe('u');
+  });
+
+  it('can be relaxed for local testing only', async () => {
+    vi.stubEnv('AI_REQUIRE_SIGN_IN', 'false');
+    const { requireUser } = await freshGuard();
+    await expect(requireUser(undefined)).resolves.toBeNull();
   });
 });

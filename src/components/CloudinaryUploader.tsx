@@ -6,6 +6,7 @@ import { useCloudinary } from './CloudinaryConfig';
 import { Camera, Upload, X, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { uploadImage } from '@/lib/cloudinary-client';
 
 export interface CloudinaryUploaderProps {
   onUploadSuccess?: (data: { url: string; publicId: string }) => void;
@@ -124,31 +125,20 @@ export function CloudinaryUploader({
       onUploadStart?.();
 
       try {
-        // Attempt to upload to Cloudinary
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('upload_preset', uploadPreset);
-        formData.append('folder', 'plant-app');
-
-        const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!response.ok) {
-          throw new Error(`Upload failed: ${response.statusText}`);
+        // Signed upload into the user's own folder (see src/lib/cloudinary-client.ts)
+        const result = await uploadImage(file);
+        if (!result.success) {
+          throw result.error instanceof Error ? result.error : new Error('Upload failed');
         }
 
-        const data = await response.json();
-        
         toast({
           title: "Upload Success",
           description: "Image uploaded successfully.",
         });
-        
-        onUploadSuccess?.({ 
-          url: data.secure_url,
-          publicId: data.public_id
+
+        onUploadSuccess?.({
+          url: result.url,
+          publicId: result.publicId
         });
       } catch (cloudinaryError) {
         console.warn('Cloudinary upload failed, using local URL as fallback', cloudinaryError);

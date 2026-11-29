@@ -8,7 +8,7 @@
 
 import { Type, type Schema } from '@google/genai';
 import { z } from 'zod';
-import { AiGuardError, assertSafeImage, checkAiQuota } from '@/ai/guard';
+import { AiGuardError, guardAiCall } from '@/ai/guard';
 import { askAboutImage } from '@/ai/gemini';
 
 const FIELDS = [
@@ -68,13 +68,14 @@ interface IdentifyPlantParams {
   photoUrl: string;
   contentType?: string;
   imageFile?: File | Blob;
+  /** Firebase ID token of the signed-in or guest user (verified on the server). */
+  idToken?: string;
 }
 
 /** Public API: never throws, always returns a full IdentifyPlantOutput. */
-export async function identifyPlant({ photoUrl }: IdentifyPlantParams): Promise<IdentifyPlantOutput> {
+export async function identifyPlant({ photoUrl, idToken }: IdentifyPlantParams): Promise<IdentifyPlantOutput> {
   try {
-    assertSafeImage(photoUrl);
-    await checkAiQuota();
+    await guardAiCall(photoUrl, idToken);
   } catch (error) {
     // Server Action errors are hidden in production, so return the reason as a result.
     if (error instanceof AiGuardError) return fallback('Photo not analysed', error.message);

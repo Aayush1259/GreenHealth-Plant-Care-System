@@ -54,22 +54,31 @@ npm run build
 
 ## Security
 
-- **AI calls** run on the server only. Each one checks the image first (an uploaded
-  photo up to 5 MB, or an https image from this app's Cloudinary or the sample-photo
-  hosts; nothing else is fetched), then applies a per-visitor hourly limit and a daily
-  cap, and can be switched off with `AI_ENABLED=false`.
-- **Firestore rules** give each signed-in user access to their own profile, plants,
-  reminders and activity only; users cannot give themselves a role. **Storage rules**
-  allow only images up to 5 MB in the user's own folder.
-- **Dependencies:** `npm audit` reports no known vulnerabilities.
+- **Every AI call is authenticated.** The browser sends a Firebase ID token; the server
+  verifies its signature, project and expiry with Google's keys. Visitors get a guest
+  (anonymous) account, so they can try the app without signing up. Enable the
+  **Anonymous** sign-in provider in Firebase for this to work.
+- **Never trusting the browser:** the server checks each photo by its file signature
+  (JPEG, PNG, WebP, HEIC), its size (5 MB) and its source (uploads, or https images from
+  this app's Cloudinary or the sample-photo hosts; nothing else is fetched).
+- **Rate limits:** per user and per address per hour, plus a daily cap; `AI_ENABLED=false`
+  switches AI off.
+- **Row-level access:** Firestore rules give each member access to their own profile,
+  plants, reminders and activity only; guests cannot write anything; nobody can give
+  themselves a role. Storage rules allow only images up to 5 MB in the user's own folder.
+- **Private uploads:** with `CLOUDINARY_API_KEY`/`CLOUDINARY_API_SECRET` set, every
+  Cloudinary upload is signed by the server for that user's folder and image formats
+  only. Delete the unsigned upload preset in Cloudinary before going live.
+- **Headers:** HSTS, a Content Security Policy that blocks framing and plugins, nosniff,
+  referrer and permissions policies. AI output is shown as plain text, never run.
+- **Dependencies:** `npm audit` reports no known vulnerabilities. There are no admin pages,
+  webhooks or API routes; the server functions are the two AI checks and upload signing.
 
 ## Still to do in v1.0
 
-- Guest mode, so visitors can try a diagnosis without an account.
-- Per-user AI limits tied to sign-in (today's limits are per server instance).
-- Signed Cloudinary uploads into each user's own folder.
 - Rules tests with the Firebase emulator, and end-to-end tests.
-- Clean-up of 189 lint warnings (mostly unused variables).
+- AI limits shared across server instances (today they are kept per instance).
+- Clean-up of the remaining lint warnings (mostly unused variables).
 
 ## Tech stack
 

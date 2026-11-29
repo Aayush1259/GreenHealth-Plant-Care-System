@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { identifyPlant } from "@/ai/flows/identify-plant";
+import { getAiToken } from "@/lib/ai-token";
 import { useToast } from "@/hooks/use-toast";
 import {
   Accordion,
@@ -289,7 +290,7 @@ function IdentifyPlantPageContent() {
           result = await identifyPlant({
             photoUrl: dataUrl,
             contentType: mimeType,
-            imageFile: file,
+            idToken: await getAiToken(),
           });
 
           // Break the loop if we get a valid result
