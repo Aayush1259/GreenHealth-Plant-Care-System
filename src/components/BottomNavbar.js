@@ -25,7 +25,7 @@ export function BottomNavbar() {
 
   const navItems = [
     { path: '/', label: 'Home', icon: Icons.home },
-    { path: '/assistant', label: 'Green AI', icon: Icons.greenAI },
+    { path: '/garden', label: 'Garden', icon: Icons.garden },
     { path: '/profile', label: 'Profile', icon: Icons.user },
   ];
 

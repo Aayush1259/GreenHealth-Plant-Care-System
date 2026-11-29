@@ -1,7 +1,7 @@
 import { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
-interface LoadingSpinnerProps extends HTMLAttributes<HTMLDivElement> {}
+type LoadingSpinnerProps = HTMLAttributes<HTMLDivElement>;
 
 export const LoadingSpinner = (props: LoadingSpinnerProps) => {
   return (

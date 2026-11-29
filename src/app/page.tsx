@@ -34,13 +34,6 @@ const features = [
     color: 'bg-amber-100 dark:bg-amber-900/30',
   },
   {
-    title: 'Community',
-    description: 'Connect with other plant enthusiasts.',
-    href: '/community',
-    icon: MessageSquare,
-    color: 'bg-blue-100 dark:bg-blue-900/30',
-  },
-  {
     title: 'My Garden',
     description: 'Track care information and set reminders for your plants.',
     href: '/garden',

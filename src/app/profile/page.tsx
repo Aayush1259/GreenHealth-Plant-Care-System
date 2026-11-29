@@ -49,7 +49,7 @@ import { BottomNavbar } from '@/components/BottomNavbar';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 
 // Import the user service
-import { uploadProfilePicture } from '@/services/user-service';
+import { uploadProfilePicture, updateUserProfile, type UserProfile } from '@/services/user-service';
 
 // Define a schema for profile form validation
 const profileFormSchema = z.object({

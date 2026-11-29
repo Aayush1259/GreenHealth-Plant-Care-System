@@ -5,15 +5,16 @@ import { getAuth, Auth } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
 
-// Your web app's Firebase configuration
+// Firebase web app configuration, read from NEXT_PUBLIC_FIREBASE_* (see .env.example).
+// These values are public by design; access is controlled by Firestore rules and
+// by restricting the API key to the app's domains in Google Cloud.
 const firebaseConfig = {
-  apiKey: "AIzaSyDk_MrKGJM4zfB-E9iCKagmm2ET-nnnb-0",
-  authDomain: "verdantai-30brj.firebaseapp.com",
-  databaseURL: "https://verdantai-30brj-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "verdantai-30brj",
-  storageBucket: "verdantai-30brj.firebasestorage.app",
-  messagingSenderId: "952606178077",
-  appId: "1:952606178077:web:36e472feaa72d616f2fff4"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
 // Initialize Firebase

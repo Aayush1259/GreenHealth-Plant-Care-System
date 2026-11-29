@@ -15,10 +15,10 @@ deployed without the owner's go-ahead.
 
 | P | What | Why | Check |
 | --- | --- | --- | --- |
-| P0 | Delete NextAuth, Prisma, in-memory register, `/api/test`, `/test-db`, `*.disabled`, `temp.ts`, unused scripts, `functions/`, duplicate ESLint config, Remote Config template | Dead and broken paths | App builds; no imports of removed modules |
-| P0 | Remove community and assistant pages from `main` | Out of v1 scope | Routes return 404 |
-| P0 | Remove the `postinstall` shim; fix real dependency issues | Builds must be honest | Clean install builds |
-| P0 | Upgrade Next.js to the current 15.x patch, Genkit and Firebase SDKs; lockfile refreshed | Critical RCE and 49 high findings | `npm audit --audit-level=high` passes |
+| Done | Deleted NextAuth, the Prisma stub and every route using it, the in-memory register, `/api/test`, `/test-db`, `/api/upload` and the `use server` Cloudinary helper (it exposed upload and delete to any browser), `*.disabled`, `temp.ts`, unused scripts, `functions/`, the unused ESLint config, Remote Config, Data Connect and Realtime Database config, 23 unused modules and 28 unused packages; Firebase web config now read from env | Dead and broken paths | Build passes; removed routes return 404 |
+| Done | Removed community and assistant pages; bottom nav is Home, Garden, Profile | Out of v1 scope | Routes return 404 |
+| Done | Removed the `postinstall` shim and the missing local `dataconnect-generated` dependency that broke `npm install`; removed `ignoreBuildErrors` and fixed the hidden type error (profile preferences called an unimported function) | Builds must be honest | Clean install, type check and build pass |
+| Done (partly) | Next.js 15.5.29 and non-breaking fixes: critical 10 → 0, high 49 → 17. The 17 left are in Firebase, Genkit and Zod and need major upgrades; tracked in Phase 2 | Critical RCE and 49 high findings | `npm audit`: 0 critical |
 
 ## Phase 2: secure the data and the AI route
 
@@ -28,6 +28,7 @@ deployed without the owner's go-ahead.
 | P0 | `POST /api/diagnose` with token check, per-uid limit, daily cap, kill switch, no arbitrary URLs | Cost and SSRF control | Tests for 401, 429, `daily_limit`, `AI_ENABLED=false` |
 | P0 | Cloudinary signed uploads into `uid` folders, EXIF stripped | Privacy; stop strangers hosting files | Upload test checks folder and missing GPS tags |
 | P1 | App Check on Firestore | Blocks scripted abuse | Requests without App Check are rejected in staging |
+| P0 | Major upgrades for Firebase, Genkit and Zod to clear the remaining 17 high advisories | Phase 1 could only apply non-breaking fixes | `npm audit --audit-level=high` passes |
 
 ## Phase 3: the v1 product
 

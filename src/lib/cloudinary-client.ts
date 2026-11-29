@@ -62,28 +62,3 @@ export async function uploadToCloudinary(file: string, folder: string = 'plant-i
     };
   }
 }
-
-/**
- * Delete an image from Cloudinary (requires server-side API call)
- * For client-side, this would typically be done via a server API endpoint
- */
-export async function deleteFromCloudinary(publicId: string) {
-  try {
-    // In browser environments, deletion should be handled by an API endpoint
-    const response = await fetch('/api/upload?publicId=' + encodeURIComponent(publicId), {
-      method: 'DELETE',
-    });
-    
-    const result = await response.json();
-    return {
-      success: result.success,
-      message: result.message || 'Deleted successfully'
-    };
-  } catch (error) {
-    console.error('Error deleting from Cloudinary:', error);
-    return {
-      success: false,
-      error
-    };
-  }
-} 
