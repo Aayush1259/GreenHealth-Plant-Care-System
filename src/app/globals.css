@@ -4,11 +4,8 @@
 @tailwind utilities;
 /* eslint-enable */
 
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap');
-
 body {
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
 }
 
 @layer base {
@@ -92,11 +89,11 @@ body {
   }
   h1 {
     @apply text-3xl font-bold tracking-tight;
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading), Georgia, serif;
   }
   h2 {
     @apply text-2xl font-semibold tracking-tight;
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-heading), Georgia, serif;
   }
   h3 {
     @apply text-xl font-semibold tracking-tight;
