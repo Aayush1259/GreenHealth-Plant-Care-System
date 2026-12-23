@@ -8,6 +8,8 @@
  */
 import { signImageUpload } from '@/actions/cloudinary-sign';
 import { getAiToken } from '@/lib/ai-token';
+import { usingEmulator } from '@/lib/emulator';
+import { readPhoto } from '@/lib/photo';
 
 export interface UploadResult {
   url: string;
@@ -29,6 +31,12 @@ export async function uploadImage(file: Blob | string): Promise<UploadResult> {
     const blob = await toBlob(file);
     if (blob.size > MAX_BYTES) throw new Error('That photo is larger than 5 MB.');
     if (blob.type && !TYPES.has(blob.type)) throw new Error('Please use a JPEG, PNG, WebP or HEIC photo.');
+
+    // Local testing: nothing leaves the computer, so keep a small copy in the local database.
+    if (usingEmulator()) {
+      const url = await readPhoto(new File([blob], 'photo', { type: blob.type }), 480);
+      return { url, publicId: 'local', success: true };
+    }
 
     const form = new FormData();
     form.append('file', blob);

@@ -1,9 +1,10 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, FirebaseApp } from "firebase/app";
 import { getAnalytics, Analytics, isSupported } from "firebase/analytics";
-import { getAuth, Auth } from "firebase/auth";
-import { getFirestore, Firestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth, Auth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore, Firestore } from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
+import { usingEmulator } from "@/lib/emulator";
 
 // Firebase web app configuration, read from NEXT_PUBLIC_FIREBASE_* (see .env.example).
 // These values are public by design; access is controlled by Firestore rules and
@@ -29,7 +30,7 @@ if (typeof window !== 'undefined' && getApps().length === 0) {
   try {
     firebaseApp = initializeApp(firebaseConfig);
     // Only initialize analytics on the client side if supported
-    isSupported().then(supported => {
+    if (!usingEmulator()) isSupported().then(supported => {
       if (supported) {
         analytics = getAnalytics(firebaseApp);
       } else {
@@ -42,6 +43,11 @@ if (typeof window !== 'undefined' && getApps().length === 0) {
     auth = getAuth(firebaseApp);
     firestore = getFirestore(firebaseApp);
     storage = getStorage(firebaseApp);
+    // Local testing without a real Firebase project. Also run: npm run firebase:emulators
+    if (usingEmulator()) {
+      connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+      connectFirestoreEmulator(firestore, '127.0.0.1', 8080);
+    }
   } catch (e) {
     console.error('Firebase initialization error', e);
   }

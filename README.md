@@ -48,10 +48,23 @@ Environment variables (all listed in [`.env.example`](.env.example)):
 The build needs the Firebase variables, because pages render on the server. Deploy
 the database and storage rules with `npm run deploy:rules` (Firebase CLI).
 
+### Without any accounts or keys
+
+The Firebase emulator gives you a local sign-in and database (needs Java and the Firebase CLI):
+
+```bash
+firebase emulators:start --only auth,firestore --project demo-greenhealth
+```
+
+In `.env.local` set `NEXT_PUBLIC_FIREBASE_EMULATOR=true`,
+`NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-greenhealth` and any text for the API key. The switch
+only works for project ids that start with `demo-`, which never exist online. Photo checks
+still need a Gemini key.
+
 ## Tests
 
 ```bash
-npm test          # Vitest: AI safety checks, both AI flows (Gemini mocked), reminders
+npm test          # Vitest: AI safety checks, both AI flows (Gemini mocked), sign-in tokens, reminders
 npm run typecheck
 npm run build
 ```
