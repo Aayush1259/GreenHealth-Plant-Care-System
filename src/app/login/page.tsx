@@ -26,7 +26,7 @@ import { authMessage, safeNext } from '@/lib/auth-messages';
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { signIn, signUp, signInWithGoogle, resetPassword } = useAuth();
+  const { user, signIn, signUp, signInWithGoogle } = useAuth();
   
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
@@ -40,6 +40,11 @@ export default function LoginPage() {
   useEffect(() => {
     setIsLoaded(true);
   }, []);
+
+  // Already signed in, or just signed in: go to the page they came for.
+  useEffect(() => {
+    if (user) router.replace(safeNext(new URLSearchParams(window.location.search).get('next')));
+  }, [user, router]);
 
   const handleSignIn = async () => {
     if (!email.trim() || !password.trim()) {
@@ -58,7 +63,6 @@ export default function LoginPage() {
         title: 'Success',
         description: 'You have successfully signed in.',
       });
-      router.push('/');
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -96,7 +100,6 @@ export default function LoginPage() {
         title: 'Success',
         description: 'Your account has been created.',
       });
-      router.push('/');
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -116,7 +119,6 @@ export default function LoginPage() {
         title: 'Success',
         description: 'You have successfully signed in with Google.',
       });
-      router.push('/');
     } catch (error: any) {
       toast({
         variant: 'destructive',

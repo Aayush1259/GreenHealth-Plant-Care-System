@@ -33,6 +33,7 @@ import {
 } from 'firebase/firestore';
 import { firebaseApp } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
+import { useRequireUser } from '@/hooks/use-require-user';
 import { Leaf, Plus, Calendar, X, AlertCircle, ArrowLeft, Camera, AlertTriangle, Droplet, User, Check, Bell, Clock } from 'lucide-react';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
@@ -173,7 +174,8 @@ const formatDateWithTime = (dateObject: Date): string => {
 };
 
 export default function MyGardenPage() {
-  const { user, logOut } = useAuth();
+  const user = useRequireUser();
+  const { userProfile, logOut } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [newPlantName, setNewPlantName] = useState('');
@@ -187,7 +189,6 @@ export default function MyGardenPage() {
   const [newReminderRecurrence, setNewReminderRecurrence] = useState<Reminder['recurrence']>('none');
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [showReminderForm, setShowReminderForm] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
 
@@ -206,30 +207,13 @@ export default function MyGardenPage() {
   const storage = getStorage(firebaseApp);
   const db = getFirestore(firebaseApp);
 
-  // Add effect to set isLoaded to true after component mount
-  useEffect(() => {
-    setIsLoaded(true);
-  }, []);
-
-  // Add effect to redirect if not logged in
-  useEffect(() => {
-    if (!user && isLoaded) {
-      void router.push('/login');
-    }
-  }, [user, isLoaded, router]);
-
   // Load plants and reminders when user is authenticated
   useEffect(() => {
     if (user) {
       loadPlants();
       loadReminders();
     }
-    
-    // Cleanup function to cancel any pending operations
-    return () => {
-      // This effectively acts as a flag to prevent state updates after unmount
-      setIsLoaded(false);
-    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   // Set up notifications
@@ -615,8 +599,7 @@ export default function MyGardenPage() {
       });
   };
 
-  // Memoized plant card component to reduce re-renders
-  const PlantCard = useCallback(({ plant }: { plant: Plant }) => (
+  const plantCard = (plant: Plant) => (
     <Card key={plant.id} className="overflow-hidden border border-border/30 shadow-sm">
       <div className="relative h-48 sm:h-40">
         {plant.imageUrl ? (
@@ -650,24 +633,11 @@ export default function MyGardenPage() {
           <p className="text-sm text-muted-foreground">{plant.species}</p>
         )}
         <p className="text-xs text-muted-foreground mt-1">
-          Added: {plant.createdAt?.toDate ? new Date(plant.createdAt.toDate()).toLocaleDateString() : 'Recently'}
+          Added: {plant.createdAt?.toDate ? new Date(plant.createdAt.toDate()).toLocaleDateString() : 'Today'}
         </p>
       </CardContent>
     </Card>
-  ), [gardenState.deletingItem]);
-
-  const handleDeletePlant = useCallback((plantId: string) => {
-    deletePlant(plantId);
-  }, [deletePlant]);
-
-  // Loading state
-  if (!isLoaded) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Icons.spinner className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  );
 
   if (!user) {
     return (
@@ -1024,7 +994,7 @@ export default function MyGardenPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Existing Plants */}
             {gardenState.plants.map((plant) => (
-              <PlantCard key={plant.id} plant={plant} />
+              plantCard(plant)
             ))}
           </div>
         )}

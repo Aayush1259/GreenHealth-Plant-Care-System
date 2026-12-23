@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -19,36 +19,31 @@ import { Home, Lock } from 'lucide-react';
 import { BottomNavbar } from '@/components/BottomNavbar';
 import { GreenHealthLogo } from '@/components/LogoImage';
 import { useAuth } from '@/contexts/AuthContext';
+import { useRequireUser } from '@/hooks/use-require-user';
 import { authMessage } from '@/lib/auth-messages';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { user, updatePassword } = useAuth();
+  const user = useRequireUser();
+  const { updatePassword } = useAuth();
   
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
 
-  // Add effect to set isLoaded to true after component mount for smooth transitions
-  useEffect(() => {
-    setIsLoaded(true);
-  }, []);
-
-  // Redirect to login if not authenticated
-  useEffect(() => {
-    if (!user && isLoaded) {
-      router.push('/login');
-    }
-  }, [user, isLoaded, router]);
-
-  // If user is not authenticated, show loading
-  if (!user && isLoaded) {
-    return null; // Will redirect due to the effect
+  if (!user) {
+    return (
+      <div className="flex h-dvh items-center justify-center">
+        <Icons.spinner className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
   }
+
+  // Accounts made with Google have no password here to change.
+  const hasPassword = user.providerData.some((p) => p.providerId === 'password');
 
   const handleChangePassword = async () => {
     // Validate inputs
@@ -113,7 +108,7 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <div className={`app-container ${isLoaded ? 'opacity-100' : 'opacity-0'} transition-opacity duration-500`}>
+    <div className="app-container">
       <header className="app-header">
         <div className="flex items-center">
           <GreenHealthLogo width={32} height={32} />

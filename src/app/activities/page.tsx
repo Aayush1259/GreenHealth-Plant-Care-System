@@ -6,21 +6,16 @@ import { Leaf, Shield, MessageSquare, Flower, ArrowLeft, Activity } from 'lucide
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
-import { useAuth } from '@/contexts/AuthContext';
+import { useRequireUser } from '@/hooks/use-require-user';
 import { Badge } from '@/components/ui/badge';
 import { BottomNavbar } from '@/components/BottomNavbar';
 import { getUserActivities, UserActivity, getTimeAgo } from '@/services/activity-service';
 
 export default function ActivitiesPage() {
-  const { user } = useAuth();
+  const user = useRequireUser();
   const router = useRouter();
   const [activities, setActivities] = useState<UserActivity[]>([]);
-  const [loadingActivities, setLoadingActivities] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  useEffect(() => {
-    setIsLoaded(true);
-  }, []);
+  const [loadingActivities, setLoadingActivities] = useState(true);
 
   // Load user activities from Firestore
   useEffect(() => {
@@ -39,11 +34,8 @@ export default function ActivitiesPage() {
       };
 
       fetchActivities();
-    } else {
-      // Redirect if not logged in
-      router.push('/login');
     }
-  }, [user, router]);
+  }, [user]);
 
   // Helper function to get the appropriate icon for an activity
   const getActivityIcon = (activity: UserActivity) => {
@@ -87,16 +79,16 @@ export default function ActivitiesPage() {
     }
   };
 
-  if (!isLoaded || (user && loadingActivities)) {
+  if (!user || loadingActivities) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex h-dvh items-center justify-center">
         <Icons.spinner className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className={`app-container ${isLoaded ? 'opacity-100' : 'opacity-0'} transition-opacity duration-500`}>
+    <div className="app-container">
       {/* Header */}
       <header className="app-header">
         <div className="flex items-center">

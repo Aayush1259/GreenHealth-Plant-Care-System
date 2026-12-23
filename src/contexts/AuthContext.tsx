@@ -69,6 +69,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       // To the rest of the app they are signed out: no profile, no garden.
       const user = firebaseUser && !firebaseUser.isAnonymous ? firebaseUser : null;
       setUser(user);
+      setLoading(false); // the session is known now; the profile can follow
 
       if (user) {
         try {
@@ -86,8 +87,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       } else {
         setUserProfile(null); // Clear profile when logged out
       }
-      
-      setLoading(false); // Finish loading after user/profile state is settled
     });
 
     // Cleanup subscription
