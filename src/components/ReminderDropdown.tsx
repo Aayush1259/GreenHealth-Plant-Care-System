@@ -136,6 +136,7 @@ export default function ReminderDropdown({
           variant="outline" 
           size="icon" 
           className={cn("relative border-none hover:bg-primary/10", buttonClassName)}
+          aria-label="Reminders"
         >
           <Bell className={cn("h-5 w-5", iconClassName)} />
           {hasOverdueReminders && (
@@ -167,7 +168,7 @@ export default function ReminderDropdown({
           </div>
         ) : reminders.length === 0 ? (
           <div className="px-2 py-4 text-center">
-            <p className="text-sm text-muted-foreground">No reminders added yet.</p>
+            <p className="text-sm text-muted-foreground">{user ? 'No reminders added yet.' : 'Sign in to set reminders for your plants.'}</p>
             <Button 
               variant="ghost" 
               size="sm" 
@@ -211,7 +212,8 @@ export default function ReminderDropdown({
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          className="h-5 w-5 -mr-1 -mt-1"
+                          className="h-6 w-6 -mr-1 -mt-1"
+                          aria-label={`Mark ${reminder.title} as done`}
                           onClick={() => toggleReminderCompletion(reminder)}
                         >
                           <div className="h-4 w-4 rounded-full border border-muted-foreground/30 hover:border-primary/50" />

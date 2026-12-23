@@ -24,7 +24,7 @@ body {
     --muted-foreground: 240 5.3% 26.1%; /* Warm earth tones */
     --accent: 210 0% 96.1%; /* Light sage */
     --accent-foreground: 240 5.3% 26.1%; /* Warm earth tones */
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 98%;
     --border: 240 5.3% 26.1%; /* Warm earth tones */
     --input: 210 0% 89.8%; /* Light sage */

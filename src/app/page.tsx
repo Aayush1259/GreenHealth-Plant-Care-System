@@ -157,7 +157,7 @@ export default function HomePage() {
         </div>
         <Button 
           size="sm" 
-          className="bg-green-600 text-white hover:bg-green-700"
+          className="bg-green-700 text-white hover:bg-green-800"
           onClick={() => router.push('/install')}
         >
           Install
@@ -248,7 +248,7 @@ export default function HomePage() {
             <div className="text-center text-sm text-muted-foreground p-4">Loading activity...</div>
           ) : !user ? (
             <p className="text-center text-sm text-muted-foreground p-4">
-              Login to see your recent activity.
+              <Link href="/login" className="font-medium text-primary underline underline-offset-4">Sign in</Link> to see your recent activity.
             </p>
           ) : loadingActivities ? (
             [...Array(3)].map((_, i) => (

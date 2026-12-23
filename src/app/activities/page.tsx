@@ -96,8 +96,8 @@ export default function ActivitiesPage() {
           <h1 className="text-2xl font-bold text-primary">Activity History</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="bg-primary/10 text-primary text-xs font-normal px-2 py-1">
-            {activities.length} Activities
+          <Badge variant="outline" className="bg-primary/10 text-green-900 text-xs font-normal px-2 py-1">
+            {activities.length} {activities.length === 1 ? 'Activity' : 'Activities'}
           </Badge>
           <Button variant="ghost" size="icon" onClick={() => router.back()}>
             <ArrowLeft className="h-5 w-5" />
@@ -108,7 +108,7 @@ export default function ActivitiesPage() {
 
       <section className="mb-6">
         <p className="text-muted-foreground text-sm">
-          View your complete plant care activity history.
+          Your 20 most recent plant activities.
         </p>
       </section>
 

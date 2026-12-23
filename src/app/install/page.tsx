@@ -87,7 +87,7 @@ export default function InstallPage() {
                 <GreenHealthLogo width={48} height={48} />
               </div>
               <p className="text-green-800 font-medium">GreenHealth</p>
-              <p className="text-green-600 text-sm">Plant Care Systems</p>
+              <p className="text-green-700 text-sm">Plant Care Systems</p>
             </div>
             
             <p className="text-sm text-muted-foreground">

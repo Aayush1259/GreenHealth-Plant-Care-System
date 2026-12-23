@@ -501,7 +501,7 @@ export default function MyGardenPage() {
           <h1 className="text-2xl font-bold text-primary">My Garden</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="bg-primary/10 text-primary text-xs font-normal px-2 py-1">
+          <Badge variant="outline" className="bg-primary/10 text-green-900 text-xs font-normal px-2 py-1">
             {gardenState.plants.length} {gardenState.plants.length === 1 ? 'Plant' : 'Plants'}
           </Badge>
           
@@ -512,6 +512,7 @@ export default function MyGardenPage() {
                 variant="outline" 
                 size="icon" 
                 className="relative border-none hover:bg-primary/10"
+                aria-label="Reminders"
               >
                 <Bell className="h-5 w-5" />
                 {gardenState.reminders.filter(r => 
@@ -590,7 +591,8 @@ export default function MyGardenPage() {
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="h-5 w-5 -mr-1 -mt-1"
+                                className="h-6 w-6 -mr-1 -mt-1"
+                                aria-label={`Mark ${reminder.title} as done`}
                                 onClick={() => toggleReminderCompletion(reminder)}
                               >
                                 <div className="h-4 w-4 rounded-full border border-muted-foreground/30 hover:border-primary/50" />
@@ -765,7 +767,7 @@ export default function MyGardenPage() {
       <section className="mb-20">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-semibold">Care Reminders</h2>
-          <Badge variant="outline" className="bg-primary/10 text-primary text-xs font-normal px-2 py-1">
+          <Badge variant="outline" className="bg-primary/10 text-green-900 text-xs font-normal px-2 py-1">
             {gardenState.reminders.length} {gardenState.reminders.length === 1 ? 'Reminder' : 'Reminders'}
           </Badge>
         </div>
@@ -779,6 +781,7 @@ export default function MyGardenPage() {
           <CardContent>
             <div className="flex space-x-2">
               <Input
+                aria-label="What to remind you about"
                 placeholder="E.g., Water the monstera on Sundays"
                 value={newReminderTitle}
                 onChange={(e) => setNewReminderTitle(e.target.value)}
@@ -908,7 +911,8 @@ export default function MyGardenPage() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-7 w-7 rounded-full"
+                            className="h-8 w-8 rounded-full"
+                            aria-label={`${reminder.completed ? 'Mark as not done' : 'Mark as done'}: ${reminder.title}`}
                             onClick={() => toggleReminderCompletion(reminder)}
                           >
                             <div className={cn(
@@ -924,10 +928,10 @@ export default function MyGardenPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 rounded-full text-red-500 hover:text-red-600 hover:bg-red-50"
+                            className="h-8 w-8 rounded-full text-red-600 hover:text-red-600 hover:bg-red-50"
                       onClick={() => deleteReminder(reminder.id)}
                       disabled={gardenState.deletingItem}
-                      aria-label="Delete reminder"
+                      aria-label={`Delete reminder: ${reminder.title}`}
                     >
                             <X className="h-4 w-4" />
                           </Button>
@@ -1014,7 +1018,7 @@ export default function MyGardenPage() {
                   Plant (Optional)
                 </Label>
                 <Select value={selectedPlantId || 'none'} onValueChange={setSelectedPlantId}>
-                  <SelectTrigger className="border-border/50 focus:ring-primary bg-white">
+                  <SelectTrigger id="plant" className="border-border/50 focus:ring-primary bg-white">
                     <SelectValue placeholder="Select a plant" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1077,7 +1081,7 @@ export default function MyGardenPage() {
                   value={newReminderType} 
                   onValueChange={(value) => setNewReminderType(value as Reminder['reminderType'])}
                 >
-                  <SelectTrigger className="border-border/50 focus:ring-primary bg-white">
+                  <SelectTrigger id="type" className="border-border/50 focus:ring-primary bg-white">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1121,7 +1125,7 @@ export default function MyGardenPage() {
                   value={newReminderRecurrence} 
                   onValueChange={(value) => setNewReminderRecurrence(value as Reminder['recurrence'])}
                 >
-                  <SelectTrigger className="border-border/50 focus:ring-primary bg-white">
+                  <SelectTrigger id="recurrence" className="border-border/50 focus:ring-primary bg-white">
                     <SelectValue placeholder="Select recurrence" />
                   </SelectTrigger>
                   <SelectContent>
