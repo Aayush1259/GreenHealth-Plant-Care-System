@@ -199,31 +199,13 @@ export default function MyGardenPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  // Set up notifications
+  // Show due reminders while the page is open, unless they are switched off in Profile
   useEffect(() => {
-    const setupNotifications = async () => {
-      if (user) {
-        const hasPermission = await requestNotificationPermission();
-        if (hasPermission) {
-          // Check for any due reminders
-          await checkDueReminders();
-        }
-      }
-    };
-    
-    setupNotifications();
-    
-    // Set up a timer to check for reminders every minute
-    const notificationInterval = setInterval(() => {
-      if (user) {
-        void checkDueReminders();
-      }
-    }, 60000); // Check every minute
-    
-    return () => {
-      clearInterval(notificationInterval);
-    };
-  }, [user]);
+    if (!user || userProfile?.pushNotifications === false) return;
+    void checkDueReminders();
+    const timer = setInterval(() => void checkDueReminders(), 60000);
+    return () => clearInterval(timer);
+  }, [user, userProfile?.pushNotifications]);
 
   const loadPlants = async () => {
     if (!user?.email) return;
@@ -1232,9 +1214,6 @@ export default function MyGardenPage() {
             <div className="space-y-3">
               <Label htmlFor="time" className="text-sm font-medium flex items-center">
                 Time 
-                <span className="ml-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
-                  Important for push notifications
-                </span>
               </Label>
               <div className="relative">
                 <Input
@@ -1249,7 +1228,7 @@ export default function MyGardenPage() {
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                Set a specific time to receive a mobile notification reminder, even when the app is closed.
+                You will see a notification at this time while GreenHealth is open. If you installed the app on Chrome or Edge, it may also check in the background about once an hour.
               </p>
             </div>
             

@@ -1,157 +1,72 @@
-self.addEventListener('install', event => {
+// Keeps the app opening on a weak connection, and shows plant care reminders.
+const CACHE = 'greenhealth-v2';
+const ICONS = ['logo', 'badge', 'water', 'fertilize', 'prune', 'repot'].map((n) => `/icons/${n}.png`);
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(['/manifest.json', ...ICONS])));
+});
+
+// Remove caches from older versions (the first one kept an old home page for ever).
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.open('plant-detect-cache').then(cache => {
-      return cache.addAll([
-        '/',
-        '/manifest.json',
-        '/icons/logo.png',
-        '/icons/badge.png',
-        '/icons/water.png',
-        '/icons/fertilize.png',
-        '/icons/prune.png',
-        '/icons/repot.png',
-        '/icons/icon-512x512.png',
-        '/icons/icon-192x192.png'
-      ]);
-    })
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'reminder-cache').map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   );
 });
 
-self.addEventListener('fetch', event => {
-  event.respondWith(
-    caches.match(event.request).then(response => {
-      return response || fetch(event.request);
-    })
-  );
-});
+async function keep(request, response) {
+  if (response.ok) (await caches.open(CACHE)).put(request, response.clone());
+  return response;
+}
 
-// Handle push notifications
-self.addEventListener('push', event => {
-  if (event.data) {
-    try {
-      const data = event.data.json();
-      const options = {
-        body: data.body || 'Time for your plant care task!',
-        icon: data.icon || '/icons/logo.png',
-        badge: '/icons/badge.png',
-        tag: data.tag || 'reminder',
-        data: data.data || { url: '/garden' },
-        actions: [
-          {
-            action: 'view',
-            title: 'View',
-          },
-          {
-            action: 'dismiss',
-            title: 'Dismiss',
-          }
-        ],
-        requireInteraction: true,
-        vibrate: [200, 100, 200],
-      };
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-      event.waitUntil(
-        self.registration.showNotification(data.title || 'GreenHealth Reminder', options)
-      );
-    } catch (error) {
-      console.error('Error showing push notification:', error);
-      // Fallback notification if JSON parsing fails
-      event.waitUntil(
-        self.registration.showNotification('GreenHealth Reminder', {
-          body: 'You have a plant care task to complete.',
-          icon: '/icons/logo.png',
-          badge: '/icons/badge.png',
-          requireInteraction: true,
-        })
-      );
-    }
-  }
-});
-
-// Handle notification click
-self.addEventListener('notificationclick', event => {
-  event.notification.close();
-  
-  const urlToOpen = event.notification.data?.url || '/garden';
-
-  if (event.action === 'view') {
-    // If user clicked the "View" action
-    event.waitUntil(
-      clients.matchAll({ type: 'window' }).then(windowClients => {
-        // Check if there is already a window open with the target URL
-        for (let i = 0; i < windowClients.length; i++) {
-          const client = windowClients[i];
-          if (client.url.includes('/garden') && 'focus' in client) {
-            return client.focus();
-          }
-        }
-        // If no open window, open a new one
-        return clients.openWindow(urlToOpen);
-      })
+  if (request.mode === 'navigate') {
+    // Always the newest page; the last copy only when there is no connection.
+    event.respondWith(
+      fetch(request)
+        .then((response) => keep(request, response))
+        .catch(async () => (await caches.match(request, { ignoreSearch: true })) || Response.error()),
     );
+  } else if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+    // These files get a new name whenever they change, so a saved copy is always right.
+    event.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((response) => keep(request, response))));
   }
 });
 
-// Periodic sync for checking reminders (for background processing)
-self.addEventListener('periodicsync', event => {
-  if (event.tag === 'check-reminders') {
-    event.waitUntil(checkForDueReminders());
-  }
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((windows) => {
+      const open = windows.find((w) => w.url.includes('/garden'));
+      return open ? open.focus() : self.clients.openWindow('/garden');
+    }),
+  );
 });
 
-// Function to check for due reminders
-async function checkForDueReminders() {
-  try {
-    // Use the Cache API to store reminder data
-    const cache = await caches.open('reminder-cache');
-    const response = await cache.match('reminders');
-    
-    if (response) {
-      const reminders = await response.json();
-      const now = new Date();
-      
-      // Check for due reminders
-      const dueReminders = reminders.filter(reminder => {
-        if (reminder.completed) return false;
-        if (reminder.notificationSent) return false;
-        
-        const dueDate = new Date(reminder.dueDate);
-        return dueDate <= now;
-      });
-      
-      // Show notifications for due reminders
-      for (const reminder of dueReminders) {
-        await self.registration.showNotification(`Plant Care: ${reminder.title}`, {
-          body: `It's time to ${reminder.reminderType} your ${reminder.plantName || 'plant'}`,
-          icon: `/icons/${reminder.reminderType}.png`,
-          badge: '/icons/badge.png',
-          tag: `reminder-${reminder.id}`,
-          requireInteraction: true,
-          data: {
-            url: '/garden',
-            reminderId: reminder.id
-          },
-          actions: [
-            {
-              action: 'complete',
-              title: 'Mark Complete'
-            },
-            {
-              action: 'view',
-              title: 'View'
-            }
-          ],
-          vibrate: [200, 100, 200]
-        });
-        
-        // Mark as sent
-        reminder.notificationSent = true;
-      }
-      
-      // Update the cache with the updated reminders
-      await cache.put('reminders', new Response(JSON.stringify(reminders)));
-    }
-  } catch (error) {
-    console.error('Error checking reminders in service worker:', error);
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'check-reminders') event.waitUntil(showDueReminders());
+});
+
+async function showDueReminders() {
+  const cache = await caches.open('reminder-cache');
+  const saved = await cache.match('reminders');
+  if (!saved) return;
+  const reminders = await saved.json();
+  const now = new Date();
+  for (const r of reminders.filter((r) => new Date(r.dueDate) <= now)) {
+    await self.registration.showNotification(`Plant care: ${r.title}`, {
+      body: r.plantName ? `For ${r.plantName}` : '',
+      icon: `/icons/${r.reminderType === 'other' ? 'logo' : r.reminderType}.png`,
+      badge: '/icons/badge.png',
+      tag: `reminder-${r.id}`,
+    });
   }
-} 
+  await cache.put('reminders', new Response(JSON.stringify(reminders.filter((r) => new Date(r.dueDate) > now))));
+}

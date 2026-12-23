@@ -91,7 +91,7 @@ export default function InstallPage() {
             </div>
             
             <p className="text-sm text-muted-foreground">
-              Install our app on your device for the best experience, including offline access and faster loading times.
+              Open GreenHealth from your home screen, in its own window, like any other app.
             </p>
             
             <Badge variant="outline" className="w-full justify-center py-1 border-green-200 bg-green-50 text-green-700">
@@ -274,8 +274,8 @@ export default function InstallPage() {
                 <WifiOff className="h-4 w-4 text-green-700" />
               </div>
               <div>
-                <p className="font-medium">Offline Access</p>
-                <p className="text-sm text-muted-foreground">Use key features even without internet</p>
+                <p className="font-medium">Works on a weak connection</p>
+                <p className="text-sm text-muted-foreground">Pages you have opened before still open; photo checks need internet</p>
               </div>
             </div>
             
@@ -285,7 +285,7 @@ export default function InstallPage() {
               </div>
               <div>
                 <p className="font-medium">Faster Loading</p>
-                <p className="text-sm text-muted-foreground">Improved performance and responsiveness</p>
+                <p className="text-sm text-muted-foreground">App files are kept on your device</p>
               </div>
             </div>
             
@@ -295,7 +295,7 @@ export default function InstallPage() {
               </div>
               <div>
                 <p className="font-medium">Notifications</p>
-                <p className="text-sm text-muted-foreground">Get reminders about plant care</p>
+                <p className="text-sm text-muted-foreground">See when a plant care reminder is due</p>
               </div>
             </div>
           </CardContent>

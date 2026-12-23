@@ -16,7 +16,8 @@ import {
   EmailAuthProvider,
   reauthenticateWithCredential
 } from 'firebase/auth';
-import { auth, firestore } from '@/lib/firebase';
+import { auth } from '@/lib/firebase';
+import { forgetLocalData } from '@/lib/notifications';
 import { 
   createUserDocument, 
   getUserProfile, 
@@ -121,6 +122,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Sign out
   const logOut = async (): Promise<void> => {
     try {
+      await forgetLocalData();
       await signOut(auth);
     } catch (error: any) {
       console.error('Sign out error:', error);

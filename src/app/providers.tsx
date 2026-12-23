@@ -1,7 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, ReactNode } from 'react';
+import { useEffect, useState, ReactNode } from 'react';
 import { CloudinaryProvider } from '@/components/CloudinaryConfig';
 import { AuthProvider } from '@/contexts/AuthContext';
 
@@ -14,6 +14,13 @@ export function Providers({ children }: { children: ReactNode }) {
       },
     },
   }));
+
+  useEffect(() => {
+    // Not while developing: saved files would hide code changes.
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/service-worker.js').catch((e) => console.warn('Service worker not registered:', e));
+    }
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

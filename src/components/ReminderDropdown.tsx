@@ -60,7 +60,15 @@ export default function ReminderDropdown({
     else setReminders([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
-  
+
+  // Show due reminders while the page is open, unless they are switched off in Profile
+  useEffect(() => {
+    if (!user || userProfile?.pushNotifications === false) return;
+    void checkDueReminders();
+    const timer = setInterval(() => void checkDueReminders(), 60000);
+    return () => clearInterval(timer);
+  }, [user, userProfile?.pushNotifications]);
+
   const loadReminders = async () => {
     if (!user?.email) return;
     
@@ -248,10 +256,10 @@ export default function ReminderDropdown({
                 <div className="bg-blue-50 text-blue-700 p-3 rounded-lg text-xs mb-2">
                   <div className="flex items-center mb-1.5">
                     <Bell className="h-3.5 w-3.5 mr-1.5" />
-                    <span className="font-medium">Mobile Notifications</span>
+                    <span className="font-medium">Notifications</span>
                   </div>
                   <p>
-                    Reminders will show as push notifications on your mobile device at the specified time, even when the app is closed.
+                    You will see a notification when a reminder is due while GreenHealth is open.
                   </p>
                 </div>
                 <Button 
@@ -263,7 +271,7 @@ export default function ReminderDropdown({
                     if (hasPermission) {
                       toast({
                         title: "Notifications Enabled",
-                        description: "You'll receive reminders for your plants."
+                        description: "You will see reminders when they are due."
                       });
                     } else {
                       toast({
@@ -273,8 +281,7 @@ export default function ReminderDropdown({
                       });
                     }
                     
-                    // Reload reminders after enabling notifications
-                    loadReminders();
+                    if (hasPermission) void checkDueReminders();
                   }}
                 >
                   <Bell className="h-4 w-4 mr-2" />
