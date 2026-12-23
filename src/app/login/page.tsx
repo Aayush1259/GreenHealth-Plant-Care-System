@@ -162,12 +162,14 @@ export default function LoginPage() {
                   <TabsTrigger value="signup">Sign Up</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="signin" className="space-y-5">
+                <TabsContent value="signin">
+                  <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void handleSignIn(); }}>
                   <div className="space-y-3">
                     <Label htmlFor="signin-email">Email</Label>
                     <Input
                       id="signin-email"
                       type="email"
+                      autoComplete="email"
                       placeholder="youremail@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -189,6 +191,7 @@ export default function LoginPage() {
                     <Input
                       id="signin-password"
                       type="password"
+                      autoComplete="current-password"
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -196,8 +199,8 @@ export default function LoginPage() {
                   </div>
                   <Button 
                     className="w-full mt-4" 
+                    type="submit"
                     disabled={loading} 
-                    onClick={handleSignIn}
                   >
                     {loading ? (
                       <>
@@ -208,14 +211,17 @@ export default function LoginPage() {
                       "Sign In"
                     )}
                   </Button>
+                  </form>
                 </TabsContent>
 
-                <TabsContent value="signup" className="space-y-5">
+                <TabsContent value="signup">
+                  <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void handleSignUp(); }}>
                   <div className="space-y-3">
                     <Label htmlFor="signup-name">Full Name</Label>
                     <Input
                       id="signup-name"
                       type="text"
+                      autoComplete="name"
                       placeholder="John Doe"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -226,6 +232,7 @@ export default function LoginPage() {
                     <Input
                       id="signup-email"
                       type="email"
+                      autoComplete="email"
                       placeholder="youremail@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -236,6 +243,7 @@ export default function LoginPage() {
                     <Input
                       id="signup-password"
                       type="password"
+                      autoComplete="new-password"
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -246,6 +254,7 @@ export default function LoginPage() {
                     <Input
                       id="signup-confirm-password"
                       type="password"
+                      autoComplete="new-password"
                       placeholder="••••••••"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
@@ -253,8 +262,8 @@ export default function LoginPage() {
                   </div>
                   <Button 
                     className="w-full mt-4" 
+                    type="submit"
                     disabled={loading} 
-                    onClick={handleSignUp}
                   >
                     {loading ? (
                       <>
@@ -265,6 +274,7 @@ export default function LoginPage() {
                       "Sign Up"
                     )}
                   </Button>
+                  </form>
                 </TabsContent>
               </Tabs>
 

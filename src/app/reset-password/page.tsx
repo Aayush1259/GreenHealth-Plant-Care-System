@@ -89,21 +89,23 @@ export default function ResetPasswordPage() {
             </CardHeader>
             
             {!resetSent ? (
-              <CardContent className="space-y-6 px-6 pt-2">
+              <CardContent className="px-6 pt-2">
+                <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); void handleResetPassword(); }}>
                 <div className="space-y-3">
                   <Label htmlFor="email">Email</Label>
                   <Input
                     id="email"
                     type="email"
+                    autoComplete="email"
                     placeholder="youremail@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
                 <Button 
+                  type="submit"
                   className="w-full mt-4" 
                   disabled={loading} 
-                  onClick={handleResetPassword}
                 >
                   {loading ? (
                     <>
@@ -114,6 +116,7 @@ export default function ResetPasswordPage() {
                     "Send Reset Link"
                   )}
                 </Button>
+                </form>
               </CardContent>
             ) : (
               <CardContent className="space-y-4 px-6 pt-2">

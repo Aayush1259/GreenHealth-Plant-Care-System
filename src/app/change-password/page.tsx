@@ -135,13 +135,19 @@ export default function ChangePasswordPage() {
               </CardDescription>
             </CardHeader>
             
-            {!passwordChanged ? (
-              <CardContent className="space-y-4 pt-0">
+            {!hasPassword ? (
+              <CardContent className="pt-0 text-center text-sm text-muted-foreground">
+                You sign in with Google, so there is no GreenHealth password to change. Change it in your Google account.
+              </CardContent>
+            ) : !passwordChanged ? (
+              <CardContent className="pt-0">
+                <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void handleChangePassword(); }}>
                 <div className="space-y-2">
                   <Label htmlFor="current-password">Current Password</Label>
                   <Input
                     id="current-password"
                     type="password"
+                    autoComplete="current-password"
                     placeholder="••••••••"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
@@ -152,6 +158,7 @@ export default function ChangePasswordPage() {
                   <Input
                     id="new-password"
                     type="password"
+                    autoComplete="new-password"
                     placeholder="••••••••"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
@@ -162,15 +169,16 @@ export default function ChangePasswordPage() {
                   <Input
                     id="confirm-password"
                     type="password"
+                    autoComplete="new-password"
                     placeholder="••••••••"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                   />
                 </div>
                 <Button 
+                  type="submit"
                   className="w-full" 
                   disabled={loading} 
-                  onClick={handleChangePassword}
                 >
                   {loading ? (
                     <>
@@ -181,6 +189,7 @@ export default function ChangePasswordPage() {
                     "Update Password"
                   )}
                 </Button>
+                </form>
               </CardContent>
             ) : (
               <CardContent className="space-y-4 pt-0">
