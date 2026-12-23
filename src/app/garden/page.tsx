@@ -149,6 +149,7 @@ export default function MyGardenPage() {
   const [newPlantName, setNewPlantName] = useState('');
   const [newPlantSpecies, setNewPlantSpecies] = useState('');
   const [newPlantPhoto, setNewPlantPhoto] = useState('');
+  const [plantToDelete, setPlantToDelete] = useState<Plant | null>(null);
   const [newReminderTitle, setNewReminderTitle] = useState('');
   const [newReminderDesc, setNewReminderDesc] = useState('');
   const [newReminderDate, setNewReminderDate] = useState(''); // yyyy-mm-dd
@@ -465,8 +466,7 @@ export default function MyGardenPage() {
         )}
         <button
           className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 transition-colors shadow-sm"
-          onClick={() => deletePlant(plant.id)}
-          disabled={gardenState.deletingItem}
+          onClick={() => setPlantToDelete(plant)}
           aria-label={`Delete ${plant.name}`}
         >
           <X className="h-4 w-4" />
@@ -941,6 +941,30 @@ export default function MyGardenPage() {
           </CardContent>
         </Card>
       </section>
+
+      {/* Ask before removing a plant: the button is easy to tap by accident */}
+      <Dialog open={plantToDelete !== null} onOpenChange={(open) => !open && setPlantToDelete(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Remove {plantToDelete?.name}?</DialogTitle>
+            <DialogDescription>This takes it out of your garden. It cannot be undone.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setPlantToDelete(null)}>
+              Keep it
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (plantToDelete) void deletePlant(plantToDelete.id);
+                setPlantToDelete(null);
+              }}
+            >
+              Remove
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* New Reminder Dialog */}
       <Dialog open={showReminderForm} onOpenChange={setShowReminderForm}>
