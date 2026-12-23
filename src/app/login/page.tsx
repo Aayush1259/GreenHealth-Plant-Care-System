@@ -21,6 +21,7 @@ import { Separator } from '@/components/ui/separator';
 import { Home, HelpCircle, User, Mail } from 'lucide-react';
 import { GreenHealthLogo, GreenHealthLogoWithText } from '@/components/LogoImage';
 import { useAuth } from '@/contexts/AuthContext';
+import { authMessage, safeNext } from '@/lib/auth-messages';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -62,7 +63,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Sign In Error',
-        description: error.message,
+        description: authMessage(error),
       });
     } finally {
       setLoading(false);
@@ -100,7 +101,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Sign Up Error',
-        description: error.message,
+        description: authMessage(error),
       });
     } finally {
       setLoading(false);
@@ -120,7 +121,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Google Sign In Error',
-        description: error.message,
+        description: authMessage(error),
       });
     } finally {
       setLoading(false);

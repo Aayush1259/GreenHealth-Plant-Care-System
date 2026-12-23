@@ -18,6 +18,7 @@ import { Icons } from '@/components/icons';
 import { Home, ArrowLeft } from 'lucide-react';
 import { GreenHealthLogo } from '@/components/LogoImage';
 import { useAuth } from '@/contexts/AuthContext';
+import { authMessage } from '@/lib/auth-messages';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -46,18 +47,12 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
     try {
-      await resetPassword(email);
+      await resetPassword(email.trim());
       setResetSent(true);
-      toast({
-        title: 'Success',
-        description: 'Password reset email sent. Please check your inbox.',
-      });
     } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Reset Password Error',
-        description: error.message,
-      });
+      // Never reveal whether an email has an account.
+      if (error?.code === 'auth/user-not-found') setResetSent(true);
+      else toast({ variant: 'destructive', title: 'Link not sent', description: authMessage(error) });
     } finally {
       setLoading(false);
     }
@@ -124,7 +119,7 @@ export default function ResetPasswordPage() {
               <CardContent className="space-y-4 px-6 pt-2">
                 <div className="p-6 bg-green-50 rounded-md text-green-800 text-center">
                   <Icons.check className="h-8 w-8 mx-auto mb-3 text-green-600" />
-                  <p className="text-base">Reset link sent! Check your email inbox and follow the instructions to reset your password.</p>
+                  <p className="text-base">If there is an account for this email, a reset link is on its way. Check your inbox and your spam folder.</p>
                 </div>
               </CardContent>
             )}

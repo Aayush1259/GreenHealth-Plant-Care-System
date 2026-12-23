@@ -19,6 +19,7 @@ import { Home, Lock } from 'lucide-react';
 import { BottomNavbar } from '@/components/BottomNavbar';
 import { GreenHealthLogo } from '@/components/LogoImage';
 import { useAuth } from '@/contexts/AuthContext';
+import { authMessage } from '@/lib/auth-messages';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -104,7 +105,7 @@ export default function ChangePasswordPage() {
       toast({
         variant: 'destructive',
         title: 'Password Change Error',
-        description: error.message || 'Failed to change password. Please check your current password.',
+        description: error?.code === 'auth/invalid-credential' || error?.code === 'auth/wrong-password' ? 'Your current password is not right.' : authMessage(error),
       });
     } finally {
       setLoading(false);
