@@ -614,7 +614,7 @@ export default function MyGardenPage() {
           </Badge>
           
           {/* Notification Bell */}
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button 
                 variant="outline" 

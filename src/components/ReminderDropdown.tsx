@@ -122,7 +122,7 @@ export default function ReminderDropdown({
   };
   
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button 
           variant="outline" 
