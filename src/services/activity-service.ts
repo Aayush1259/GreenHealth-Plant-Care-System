@@ -12,7 +12,7 @@ import {
   limit,
   getDocs 
 } from 'firebase/firestore';
-import { firestore } from '@/lib/firebase';
+import { auth, firestore } from '@/lib/firebase';
 import { User } from 'firebase/auth';
 import { Timestamp } from 'firebase/firestore';
 
@@ -38,13 +38,16 @@ export const recordUserActivity = async (
   user: User | null, 
   activity: Omit<UserActivity, 'userId' | 'timestamp' | 'id'>
 ): Promise<string | null> => {
-  if (!user) return null;
+  // The page may not know the user yet right after it opens; Firebase does.
+  user ??= auth.currentUser;
+  if (!user || user.isAnonymous) return null;
 
   try {
     const activitiesRef = collection(firestore, 'userActivities');
     
     const activityData = {
-      ...activity,
+      // Firestore refuses undefined values, which used to lose activities without a description.
+      ...Object.fromEntries(Object.entries(activity).filter(([, value]) => value !== undefined)),
       userId: user.uid,
       timestamp: serverTimestamp(),
     };
