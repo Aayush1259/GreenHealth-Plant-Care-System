@@ -1,478 +1,64 @@
 "use client";
 
-import { useState, useRef, useEffect } from 'react';
-import Image from 'next/image';
-import { Leaf, Shield, Camera, ArrowLeft, Home, ImagePlus, HelpCircle, ShieldCheck, Info, Pill, Globe, Lightbulb, Check } from 'lucide-react';
-
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { detectPlantDisease } from "@/ai/flows/detect-plant-disease";
-import { getAiToken } from "@/lib/ai-token";
-import { useToast } from "@/hooks/use-toast";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Icons } from '@/components/icons';
-import { Badge } from "@/components/ui/badge";
-import React from 'react';
-import Link from "next/link";
-import { Upload } from "lucide-react";
-import { BottomNavbar } from '@/components/BottomNavbar';
-import { CloudinaryUploader } from '@/components/CloudinaryUploader';
-import CloudinaryCameraCapture from '@/components/CloudinaryCameraCapture';
-import { blobUrlToDataUrl, canvasToDataUrl } from '@/utils/client-image-utils';
-import { useAuth } from '@/contexts/AuthContext';
-import { recordUserActivity } from '@/services/activity-service';
+import { AlertCircle, ArrowLeft, Check, Globe, Info, Leaf, Lightbulb, Pill, Shield } from 'lucide-react';
 
-// Define a type for the disease results
-interface DiseaseResult {
-  diseaseDetected: boolean;
-  diseaseName: string | null;
-  detectedPlant?: string;
-  quickSummary?: string;
-  plantCondition?: string;
-  symptoms?: string;
-  causes?: string;
-  treatments?: string;
-  recommendedActions?: string;
-  careInstructions?: string;
-  prevention?: string;
-  fertilizerRecommendation?: string;
-  ecosystemImpact?: string;
-  additionalTips?: string;
-  confidence?: number;
-}
+import { detectPlantDisease, type DetectPlantDiseaseOutput } from "@/ai/flows/detect-plant-disease";
+import { BottomNavbar } from '@/components/BottomNavbar';
+import { Icons } from '@/components/icons';
+import { PhotoPicker } from '@/components/PhotoPicker';
+import { SafetyNote } from "@/components/SafetyNote";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from "@/hooks/use-toast";
+import { getAiToken } from "@/lib/ai-token";
+import { recordUserActivity } from '@/services/activity-service';
 
 // Plant disease sample images
 const sampleImages = [
-  'https://images.pexels.com/photos/7728689/pexels-photo-7728689.jpeg?auto=compress&cs=tinysrgb&w=500',
   'https://images.pexels.com/photos/6597437/pexels-photo-6597437.jpeg?auto=compress&cs=tinysrgb&w=500',
-  'https://images.pexels.com/photos/2907636/pexels-photo-2907636.jpeg?auto=compress&cs=tinysrgb&w=500',
 ];
 
 export default function DiseaseDetectionPage() {
-  const [photoUrl, setPhotoUrl] = useState<string>('');
-  const [detectedPlant, setDetectedPlant] = useState('');
-  const [quickSummary, setQuickSummary] = useState('');
-  const [plantCondition, setPlantCondition] = useState('');
-  const [symptoms, setSymptoms] = useState('');
-  const [causes, setCauses] = useState('');
-  const [treatments, setTreatments] = useState('');
-  const [recommendedActions, setRecommendedActions] = useState('');
-  const [careInstructions, setCareInstructions] = useState('');
-  const [prevention, setPrevention] = useState('');
-  const [fertilizerRecommendation, setFertilizerRecommendation] = useState('');
-  const [ecosystemImpact, setEcosystemImpact] = useState('');
-  const [additionalTips, setAdditionalTips] = useState('');
-  const [diseaseDetected, setDiseaseDetected] = useState(false);
-  const [diseaseName, setDiseaseName] = useState('');
-  const [loading, setLoading] = useState<boolean>(false);
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean>(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [useCamera, setUseCamera] = useState<boolean>(false); // State to toggle camera view
+  const router = useRouter();
   const { toast } = useToast();
-    const router = useRouter();
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [diseaseResults, setDiseaseResults] = useState<DiseaseResult | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
   const { user } = useAuth();
+  const [photo, setPhoto] = useState('');
+  const [answer, setAnswer] = useState<DetectPlantDiseaseOutput | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    setIsLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    const getCameraPermission = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-          video: { 
-            facingMode: 'environment',
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          }
-        });
-        setHasCameraPermission(true);
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(error => {
-            console.error('Error playing video:', error);
-            toast({
-              variant: 'destructive',
-              title: 'Camera Error',
-              description: 'Failed to start camera preview. Please try again.',
-            });
-          });
-        }
-        setStream(stream);
-      } catch (error) {
-        console.error('Error accessing camera:', error);
-        setHasCameraPermission(false);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Access Denied',
-          description: 'Please enable camera permissions in your browser settings to use this feature.',
-        });
-      }
-    };
-
-    if (useCamera) {
-      getCameraPermission();
-    }
-
-    return () => {
-      if (videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach(track => {
-          track.stop();
-          stream.removeTrack(track);
-        });
-        videoRef.current.srcObject = null;
-      }
-    };
-  }, [useCamera, toast]);
-
-  const handleCaptureClick = async () => {
-    if (!useCamera) {
-      setUseCamera(true);
-      try {
-        const mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
-        setStream(mediaStream);
-    if (videoRef.current) {
-          videoRef.current.srcObject = mediaStream;
-        }
-      } catch (error) {
-        console.error('Error accessing camera:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Error',
-          description: 'Could not access camera. Please check permissions.',
-        });
-        setUseCamera(false);
-      }
-    } else {
-      handleCaptureImage();
-    }
-  };
-
-  const handleCaptureImage = async () => {
-    if (videoRef.current && stream) {
-      const canvas = document.createElement('canvas');
-      canvas.width = videoRef.current.videoWidth;
-      canvas.height = videoRef.current.videoHeight;
-      canvas.getContext('2d')?.drawImage(
-        videoRef.current,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      );
-      
-      // Use our utility to get the data URL directly
-      const imageUrl = canvasToDataUrl(canvas, 'image/jpeg', 0.9);
-      setPhotoUrl(imageUrl);
-      setImagePreview(imageUrl);
-      setUseCamera(false);
-      
-      // Stop the camera stream
-      stream.getTracks().forEach((track) => track.stop());
-      setStream(null);
-    }
-  };
-
-  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    // Check file type
-    const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-    if (!validTypes.includes(file.type)) {
-      toast({
-        variant: 'destructive',
-        title: 'Invalid File',
-        description: 'Please upload a valid image (JPEG, PNG).',
-      });
-      return;
-    }
-
-    // Check file size (limit to 5MB)
-    const maxSize = 5 * 1024 * 1024; // 5MB
-    if (file.size > maxSize) {
-      toast({
-        variant: 'destructive',
-        title: 'File Too Large',
-        description: 'Please upload an image smaller than 5MB.',
-      });
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Save local URL for fallback
-      const localUrl = URL.createObjectURL(file);
-      
-      // Get values from environment variables
-      const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || 'demo';
-      const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'unsigned_upload';
-      
-      // Check if we should use local storage
-      const useFallbackStorage = !cloudName || !uploadPreset || cloudName === 'demo';
-      
-      // If using fallback storage, skip Cloudinary upload
-      if (useFallbackStorage) {
-        setPhotoUrl(localUrl);
-        toast({
-          title: 'Image Uploaded Successfully',
-          description: '',
-        });
-        return;
-      }
-      
-      // Try to upload to Cloudinary
-      try {
-        const formData = new FormData();
-        formData.append('file', file);
-        
-        const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
-        
-        formData.append('upload_preset', uploadPreset);
-        formData.append('folder', 'disease-detection');
-        
-        if (process.env.NODE_ENV === 'development') {
-          console.log('Using Cloudinary for image storage');
-        }
-        
-        const response = await fetch(cloudinaryUrl, {
-          method: 'POST',
-          body: formData,
-          mode: 'cors',
-        });
-        
-        if (!response.ok) {
-          let errorMessage = 'Upload failed';
-          try {
-            if (response.headers.get('content-type')?.includes('application/json')) {
-              const errorData = await response.json();
-              // Simplify error handling - avoid detailed console error logging
-              errorMessage = errorData.error?.message || `Upload failed with status: ${response.status}`;
-            } else {
-              errorMessage = `Upload failed with status: ${response.status}`;
-            }
-          } catch (jsonError) {
-            console.warn('Error parsing error response');
-          }
-          
-          // Handle preset not found error gracefully
-          if (errorMessage.includes('Upload preset not found')) {
-            console.warn(`Using local image storage as fallback. Cloudinary preset "${uploadPreset}" not found.`);
-            throw new Error("Using local storage fallback");
-          }
-          
-          throw new Error(errorMessage);
-        }
-        
-        const data = await response.json();
-        if (!data.secure_url) {
-          throw new Error('Invalid response from Cloudinary');
-        }
-        
-        // Success! Use the Cloudinary URL
-        setPhotoUrl(data.secure_url);
-        toast({
-          title: 'Image Uploaded Successfully',
-          description: '',
-        });
-      } catch (cloudinaryError) {
-        // Cloudinary upload failed, use local URL fallback
-        console.warn('Cloudinary upload failed, using local URL fallback:', cloudinaryError);
-        setPhotoUrl(localUrl);
-        toast({
-          title: 'Image Uploaded Successfully',
-          description: '',
-        });
-      }
-    } catch (error) {
-      console.error('Upload error:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Upload Error',
-        description: error instanceof Error ? error.message : 'Failed to upload image. Please try again.',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  // A photo that was not checked is never shown as a result.
+  const diseaseResults = answer && !answer.failed ? answer : null;
 
   const handleDetectDisease = async () => {
-    if (!photoUrl) {
-      toast({
-        variant: 'destructive',
-        title: 'No Image',
-        description: 'Please upload or capture an image first.',
-      });
-      return;
-    }
-
     setLoading(true);
-    setDiseaseResults(null);
-
+    setAnswer(null);
     try {
-      // Convert blob URLs to data URLs first on the client side
-      let processedUrl = photoUrl;
-      let contentType = 'image/jpeg'; // Default
-      
-      // Handle blob URLs by converting to data URLs first
-      if (photoUrl.startsWith('blob:')) {
-        try {
-          processedUrl = await blobUrlToDataUrl(photoUrl);
-          const contentTypeMatch = processedUrl.match(/^data:([^;]+);/);
-          if (contentTypeMatch) {
-            contentType = contentTypeMatch[1];
-          }
-        } catch (error) {
-          console.error('Error converting blob URL:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Image Processing Error',
-            description: 'Failed to process image. Please try again with a different image.',
-          });
-          setLoading(false);
-          return;
-        }
-      }
-      // Extract content type from data URLs
-      else if (photoUrl.startsWith('data:')) {
-        const contentTypeMatch = photoUrl.match(/^data:([^;]+);/);
-        if (contentTypeMatch) {
-          contentType = contentTypeMatch[1];
-        }
-      }
-      // Determine content type for other URLs
-      else if (photoUrl.includes('cloudinary.com') || photoUrl.includes('unsplash.com')) {
-        if (photoUrl.endsWith('.jpg') || photoUrl.endsWith('.jpeg')) {
-          contentType = 'image/jpeg';
-        } else if (photoUrl.endsWith('.png')) {
-          contentType = 'image/png';
-        } else if (photoUrl.endsWith('.gif')) {
-          contentType = 'image/gif';
-        } else if (photoUrl.endsWith('.webp')) {
-          contentType = 'image/webp';
-        }
-      }
-      
-      console.log("Detecting disease with:", { 
-        photoUrl: processedUrl.substring(0, 50) + "...", 
-        contentType 
-      });
-      
-      const result = await detectPlantDisease({
-        photoUrl: processedUrl,
-        contentType,
-        idToken: await getAiToken(),
-      });
-      
-      // Create a default/fallback result if the API returns undefined or null
-      const safeResult = result || {
-        diseaseDetected: false,
-        diseaseName: null,
-        detectedPlant: "Unknown Plant",
-        quickSummary: "Analysis could not be completed",
-        plantCondition: "Unable to determine",
-        recommendedActions: "Please try again with a clearer image"
-      };
-      
-      setDiseaseResults(safeResult);
-      
-      // Record user activity if disease was detected
-      if (user && safeResult) {
-        const isHealthy = !safeResult.diseaseDetected || 
-          (safeResult.diseaseName === "Healthy Plant") || 
-          (safeResult.diseaseName === null);
-        
-        const activityTitle = isHealthy
-          ? `Plant checked: Healthy ${safeResult.detectedPlant || 'Plant'}`
-          : `Disease detected: ${safeResult.diseaseName || 'Unknown disease'}`;
-        
-        const activityDescription = isHealthy
-          ? `No disease detected on ${safeResult.detectedPlant || 'plant'}`
-          : `Problem detected on ${safeResult.detectedPlant || 'plant'}: ${safeResult.diseaseName}`;
-          
-        await recordUserActivity(user, {
-          type: 'disease_detection',
-          title: activityTitle,
-          description: activityDescription,
-          iconType: 'shield'
-        });
-      }
-      
-      toast({
-        title: safeResult.diseaseDetected ? "Disease Detected" : "Plant Analyzed",
-        description: safeResult.diseaseName || "No specific disease detected. See results below.",
+      const result = await detectPlantDisease({ photoUrl: photo, idToken: await getAiToken() });
+      setAnswer(result);
+      if (result.failed) return;
+      const plant = result.detectedPlant || 'plant';
+      await recordUserActivity(user, {
+        type: 'disease_detection',
+        title: result.diseaseDetected ? `Problem found: ${result.diseaseName}` : `Checked ${plant}`,
+        description: result.diseaseDetected ? `On ${plant}` : 'No problem seen in the photo',
+        iconType: 'shield',
       });
     } catch (error) {
-      console.error('Error detecting disease:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Detection Error',
-        description: 'Failed to detect plant disease. Please try again.',
-      });
+      console.error('Error checking plant:', error);
+      toast({ variant: 'destructive', title: 'Could not check the photo', description: 'Check your connection and try again.' });
     } finally {
       setLoading(false);
     }
   };
 
-    const handleSampleImageClick = (imageUrl: string) => {
-        setPhotoUrl(imageUrl);
-    };
-
-  const handleReset = () => {
-    setPhotoUrl('');
-    setImagePreview('');
-    setDiseaseResults(null);
-    setUseCamera(false);
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-      setStream(null);
-    }
-  };
-
-  // Add new handler functions for Cloudinary
-  const handleCloudinaryUploadSuccess = (url: string, publicId: string) => {
-    setPhotoUrl(url);
-    // Store publicId if needed
-    
-    toast({
-      title: 'Image Uploaded Successfully',
-      description: '',
-    });
-  };
-  
-  const handleCameraSuccess = (url: string, publicId: string) => {
-    setPhotoUrl(url);
-    
-    toast({
-      title: 'Image Uploaded Successfully',
-      description: 'Image has been successfully uploaded.',
-    });
-  };
-
-  if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/service-worker.js').then(
-        registration => {
-          console.log('Service Worker registered with scope:', registration.scope);
-        },
-        err => {
-          console.log('Service Worker registration failed:', err);
-        }
-      );
-    });
-  }
-
   return (
-    <div className={`app-container ${isLoaded ? 'opacity-100' : 'opacity-0'} transition-opacity duration-500`}>
+    <div className="app-container">
       {/* Header */}
       <header className="app-header">
         <div className="flex items-center">
@@ -494,356 +80,45 @@ export default function DiseaseDetectionPage() {
       </section>
 
       <Card className="border border-border/30 shadow-sm overflow-hidden mb-8">
-        <CardContent className="p-4 space-y-4">
-           {/* Image Upload Preview */}
-          <div className="relative w-full h-60 rounded-lg overflow-hidden">
-            {!photoUrl ? (
-              <div className="w-full h-full rounded-md overflow-hidden flex flex-col items-center justify-center bg-muted/30">
-                <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mb-3">
+        <CardContent className="p-4 md:p-6">
+          <PhotoPicker
+            photo={photo}
+            onPhoto={(next) => {
+              setPhoto(next);
+              setAnswer(null);
+            }}
+            samples={sampleImages}
+            disabled={loading}
+            placeholder={
+              <>
+                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
                   <Shield className="h-8 w-8 text-amber-700" />
                 </div>
-                <p className="text-sm font-medium text-center">Upload or take a photo<br />to diagnose your plant</p>
-              </div>
-            ) : (
-              <Image
-                src={photoUrl}
-                alt="Plant Image"
-                fill
-                priority
-                className="object-contain"
-                sizes="(max-width: 768px) 100vw, 500px"
-              />
-            )}
-            </div>
-
-          {/* Camera view when active */}
-          {useCamera && (
-            <div className="relative w-full h-60 rounded-lg overflow-hidden mb-4 bg-black">
-              <video 
-                ref={videoRef}
-                autoPlay
-                playsInline
-                className="w-full h-full object-contain"
-              />
-              <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-2">
-                <Button
-                  onClick={() => {
-                    if (!videoRef.current) return;
-                    
-                    const captureAndUpload = async () => {
-                      setLoading(true);
-                      
-                      try {
-                        // 1. Capture image from camera
-                        const canvas = document.createElement('canvas');
-                        const videoElement = videoRef.current;
-                        if (!videoElement) {
-                          throw new Error('Video element not available');
-                        }
-                        
-                        canvas.width = videoElement.videoWidth;
-                        canvas.height = videoElement.videoHeight;
-                        
-                        const ctx = canvas.getContext('2d');
-                        if (!ctx) throw new Error('Unable to get canvas context');
-                        
-                        ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
-                        
-                        // 2. Create blob from canvas
-                        const blob = await new Promise<Blob>((resolve, reject) => {
-                          canvas.toBlob((result) => {
-                            if (result) {
-                              resolve(result);
-                            } else {
-                              reject(new Error('Failed to create blob from canvas'));
-                            }
-                          }, 'image/jpeg', 0.9);
-                        });
-                        
-                        // Save blob URL for fallback
-                        const localUrl = URL.createObjectURL(blob);
-                        
-                        // Get values from environment variables
-                        const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || 'demo';
-                        const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'unsigned_upload';
-                        
-                        // Check if we should use local storage
-                        const useFallbackStorage = !cloudName || !uploadPreset || cloudName === 'demo';
-                        
-                        // If using fallback storage, skip Cloudinary upload
-                        if (useFallbackStorage) {
-                          setPhotoUrl(localUrl);
-                          toast({
-                            title: 'Image Uploaded Successfully',
-                            description: '',
-                          });
-                          setUseCamera(false);
-                          return;
-                        }
-                        
-                        // Try to upload to Cloudinary
-                        try {
-                          const formData = new FormData();
-                          formData.append('file', new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' }));
-                          
-                          const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
-                          
-                          formData.append('upload_preset', uploadPreset);
-                          formData.append('folder', 'disease-detection');
-                          
-                          if (process.env.NODE_ENV === 'development') {
-                            console.log('Using Cloudinary for image storage');
-                          }
-                          
-                          const response = await fetch(cloudinaryUrl, {
-                            method: 'POST',
-                            body: formData,
-                            mode: 'cors',
-                          });
-                          
-                          if (!response.ok) {
-                            let errorMessage = 'Upload failed';
-                            try {
-                              if (response.headers.get('content-type')?.includes('application/json')) {
-                                const errorData = await response.json();
-                                // Simplify error handling - avoid detailed console error logging
-                                errorMessage = errorData.error?.message || `Upload failed with status: ${response.status}`;
-                                } else {
-                                errorMessage = `Upload failed with status: ${response.status}`;
-                              }
-                            } catch (jsonError) {
-                              console.warn('Error parsing error response');
-                            }
-                            
-                            // Handle preset not found error gracefully
-                            if (errorMessage.includes('Upload preset not found')) {
-                              console.warn(`Using local image storage as fallback. Cloudinary preset "${uploadPreset}" not found.`);
-                              throw new Error("Using local storage fallback");
-                            }
-                            
-                            throw new Error(errorMessage);
-                          }
-                          
-                          const data = await response.json();
-                          if (!data.secure_url) {
-                            throw new Error('Invalid response from Cloudinary');
-                          }
-                          
-                          // Success! Use the Cloudinary URL
-                          setPhotoUrl(data.secure_url);
-                          toast({
-                            title: 'Image Uploaded Successfully',
-                            description: '',
-                          });
-                        } catch (cloudinaryError) {
-                          // Cloudinary upload failed, use local URL fallback
-                          console.warn('Cloudinary upload failed, using local URL fallback:', cloudinaryError);
-                          setPhotoUrl(localUrl);
-                          toast({
-                            title: 'Image Uploaded Successfully',
-                            description: '',
-                          });
-                        }
-                        
-                        // Always close camera after capture
-                        setUseCamera(false);
-                        
-                      } catch (error) {
-                        console.error('Capture error:', error);
-                        toast({
-                          variant: 'destructive',
-                          title: 'Capture Error',
-                          description: error instanceof Error ? error.message : 'Failed to process image. Please try again.',
-                        });
-                      } finally {
-                        setLoading(false);
-                      }
-                    };
-                    
-                    captureAndUpload();
-                  }}
-                  className="bg-white text-black hover:bg-gray-100"
-                >
-                  Capture Photo
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => setUseCamera(false)}
-                >
-                  Cancel
-                  </Button>
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2">
-            <Button 
-              variant="outline" 
-              className="flex items-center justify-center p-6 border-amber-100"
-              onClick={() => setUseCamera(true)}
-            >
-              <Camera className="h-5 w-5 mr-2 text-amber-600" />
-              Take Photo
-            </Button>
-
-            <Button 
-              variant="outline" 
-              className="flex items-center justify-center p-6 border-amber-100" 
-              onClick={() => {
-                const input = document.createElement('input');
-                input.type = 'file';
-                input.accept = 'image/*';
-                input.onchange = (e) => {
-                  const file = (e.target as HTMLInputElement).files?.[0];
-                  if (file) {
-                    const handleFileUpload = async () => {
-                      setLoading(true);
-                      
-                      try {
-                        // Save local URL for fallback
-                        const localUrl = URL.createObjectURL(file);
-                        
-                        // Get values from environment variables
-                        const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || 'demo';
-                        const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'unsigned_upload';
-                        
-                        // Check if we should use local storage
-                        const useFallbackStorage = !cloudName || !uploadPreset || cloudName === 'demo';
-                        
-                        // If using fallback storage, skip Cloudinary upload
-                        if (useFallbackStorage) {
-                          setPhotoUrl(localUrl);
-                          toast({
-                            title: 'Image Uploaded Successfully',
-                            description: '',
-                          });
-                          return;
-                        }
-                        
-                        // Try to upload to Cloudinary
-                        try {
-                          const formData = new FormData();
-                          formData.append('file', file);
-                          
-                          const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
-                          
-                          formData.append('upload_preset', uploadPreset);
-                          formData.append('folder', 'disease-detection');
-                          
-                          if (process.env.NODE_ENV === 'development') {
-                            console.log('Using Cloudinary for image storage');
-                          }
-                          
-                          const response = await fetch(cloudinaryUrl, {
-                            method: 'POST',
-                            body: formData,
-                            mode: 'cors',
-                          });
-                          
-                          if (!response.ok) {
-                            let errorMessage = 'Upload failed';
-                            try {
-                              if (response.headers.get('content-type')?.includes('application/json')) {
-                                const errorData = await response.json();
-                                // Simplify error handling - avoid detailed console error logging
-                                errorMessage = errorData.error?.message || `Upload failed with status: ${response.status}`;
-                                } else {
-                                errorMessage = `Upload failed with status: ${response.status}`;
-                              }
-                            } catch (jsonError) {
-                              console.warn('Error parsing error response');
-                            }
-                            
-                            // Handle preset not found error gracefully
-                            if (errorMessage.includes('Upload preset not found')) {
-                              console.warn(`Using local image storage as fallback. Cloudinary preset "${uploadPreset}" not found.`);
-                              throw new Error("Using local storage fallback");
-                            }
-                            
-                            throw new Error(errorMessage);
-                          }
-                          
-                          const data = await response.json();
-                          if (!data.secure_url) {
-                            throw new Error('Invalid response from Cloudinary');
-                          }
-                          
-                          // Success! Use the Cloudinary URL
-                          setPhotoUrl(data.secure_url);
-                          toast({
-                            title: 'Image Uploaded Successfully',
-                            description: '',
-                          });
-                        } catch (cloudinaryError) {
-                          // Cloudinary upload failed, use local URL fallback
-                          console.warn('Cloudinary upload failed, using local URL fallback:', cloudinaryError);
-                          setPhotoUrl(localUrl);
-                          toast({
-                            title: 'Image Uploaded Successfully',
-                            description: '',
-                          });
-                        }
-                      } catch (error) {
-                        console.error('Upload error:', error);
-                        toast({
-                          variant: 'destructive',
-                          title: 'Upload Error',
-                          description: error instanceof Error ? error.message : 'Failed to upload image. Please try again.',
-                        });
-                      } finally {
-                        setLoading(false);
-                      }
-                    };
-                    
-                    handleFileUpload();
-                  }
-                };
-                input.click();
-              }}
-            >
-              <ImagePlus className="h-5 w-5 mr-2 text-amber-600" />
-              Choose from Gallery
-              </Button>
-            </div>
-
-             {/* Sample Images */}
-             <div className="mt-4">
-              <p className="text-center text-sm text-muted-foreground mb-3">Or try with a sample:</p>
-              <div className="flex justify-center space-x-4">
-                    {sampleImages.map((imageUrl, index) => (
-                <div 
-                  key={index}
-                    className="relative w-24 h-24 rounded-md overflow-hidden border border-amber-100 cursor-pointer transition-all hover:opacity-90 hover:border-primary hover:shadow-md"
-                  onClick={() => handleSampleImageClick(imageUrl)}
-                >
-                        <Image
-                            src={imageUrl}
-                      alt={`Plant disease sample ${index + 1}`}
-                    fill
-                    className="object-cover"
-                      sizes="96px"
-                  />
-                </div>
-                    ))}
-                </div>
-            </div>
-
-          <Button 
-            onClick={handleDetectDisease} 
-            disabled={loading || !photoUrl}
-            className="w-full"
-          >
-            {loading ? (
-              <>
-                <Icons.spinner className="mr-2 h-4 w-4 animate-spin" /> 
-                Analyzing Plant...
+                <p className="text-center text-sm font-medium">Your photo will show here</p>
               </>
-            ) : (
-              <>Detect Disease</>
-            )}
-          </Button>
+            }
+          >
+            <Button onClick={handleDetectDisease} disabled={loading || !photo} className="w-full">
+              {loading ? (
+                <>
+                  <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+                  Checking your plant...
+                </>
+              ) : (
+                <>Detect Disease</>
+              )}
+            </Button>
+          </PhotoPicker>
         </CardContent>
       </Card>
+
+      {answer?.failed && (
+        <Alert role="alert" className="mb-8 border-amber-300 bg-amber-50 text-amber-900">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>This photo was not checked</AlertTitle>
+          <AlertDescription>{answer.quickSummary}</AlertDescription>
+        </Alert>
+      )}
 
       {/* Disease detection results section */}
       {diseaseResults ? (
@@ -857,7 +132,7 @@ export default function DiseaseDetectionPage() {
                   Plant Analysis Results
               </CardTitle>
                 <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                  {diseaseResults.confidence ? `${diseaseResults.confidence}% Confidence` : "Analysis Complete"}
+                  {diseaseResults.confidence ? `${diseaseResults.confidence}% sure (the AI's own guess)` : "Checked"}
                 </Badge>
               </div>
             </CardHeader>
@@ -872,18 +147,20 @@ export default function DiseaseDetectionPage() {
                   </p>
                 </div>
                 
-                <div className={`p-4 rounded-lg border ${diseaseResults.diseaseName && diseaseResults.diseaseName !== "Healthy Plant" 
+                <div className={`p-4 rounded-lg border ${diseaseResults.diseaseDetected 
                   ? "bg-amber-50/30 border-amber-100" 
                   : "bg-green-50/30 border-green-100"}`}>
                   <h3 className="text-base font-medium text-green-800 mb-1">Plant Condition</h3>
-                  <p className={`text-base ${diseaseResults.diseaseName && diseaseResults.diseaseName !== "Healthy Plant" 
+                  <p className={`text-base ${diseaseResults.diseaseDetected 
                     ? "text-amber-700" 
                     : "text-green-700"}`}>
-                    {diseaseResults.diseaseName || "Healthy Plant"}
+                    {diseaseResults.diseaseDetected ? diseaseResults.diseaseName : "No problem seen in this photo"}
                   </p>
                 </div>
               </div>
               
+              <SafetyNote />
+
               {/* Quick Summary */}
               {diseaseResults.quickSummary && (
                 <div className="mb-6 bg-background p-4 rounded-lg border">

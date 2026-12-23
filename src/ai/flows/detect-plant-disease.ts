@@ -34,7 +34,7 @@ const TEXT_FIELDS = [
   'additionalTips',
 ] as const;
 
-export type DetectPlantDiseaseOutput = { diseaseDetected: boolean; diseaseName: string; confidence?: number } & Partial<
+export type DetectPlantDiseaseOutput = { diseaseDetected: boolean; diseaseName: string; confidence?: number; /** True when the photo was not checked: never show this as healthy. */ failed?: boolean } & Partial<
   Record<(typeof TEXT_FIELDS)[number], string>
 >;
 
@@ -87,7 +87,7 @@ export async function detectPlantDisease(input: DetectPlantDiseaseInput): Promis
   } catch (error) {
     // Server Action errors are hidden in production, so return the reason as a result.
     if (error instanceof AiGuardError) {
-      return { diseaseDetected: false, diseaseName: '', plantCondition: 'Not analysed', quickSummary: error.message };
+      return { failed: true, diseaseDetected: false, diseaseName: '', plantCondition: 'Not analysed', quickSummary: error.message };
     }
     throw error;
   }
@@ -104,6 +104,7 @@ export async function detectPlantDisease(input: DetectPlantDiseaseInput): Promis
   } catch (error) {
     console.error('detectPlantDisease failed:', error instanceof Error ? error.message : error);
     return {
+      failed: true,
       diseaseDetected: false,
       diseaseName: '',
       detectedPlant: 'Unknown Plant',

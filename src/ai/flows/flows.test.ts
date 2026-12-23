@@ -26,12 +26,14 @@ describe('identifyPlant', () => {
     const { identifyPlant } = await import('./identify-plant');
     const out = await identifyPlant({ photoUrl: photo, idToken: 'good-token' });
     expect(out.commonName).toBe('Monstera');
+    expect(out.failed).toBeUndefined();
     expect(out.lifespan).toBe('');
   });
 
   it('refuses links to other sites without calling Gemini', async () => {
     const { identifyPlant } = await import('./identify-plant');
     const out = await identifyPlant({ photoUrl: 'https://evil.example/x.jpg', idToken: 'good-token' });
+    expect(out.failed).toBe(true);
     expect(out.commonName).toBe('Photo not analysed');
     expect(askAboutImage).not.toHaveBeenCalled();
   });
@@ -41,6 +43,7 @@ describe('identifyPlant', () => {
     const { identifyPlant } = await import('./identify-plant');
     const out = await identifyPlant({ photoUrl: photo, idToken: 'good-token' });
     expect(out.commonName).toBe('Unknown Plant');
+    expect(out.failed).toBe(true);
     expect(out.careTips).toMatch(/try again/i);
     expect(JSON.stringify(out)).not.toContain('quota');
   });
@@ -69,9 +72,16 @@ describe('detectPlantDisease', () => {
     expect((await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' })).diseaseDetected).toBe(false);
   });
 
+  it('marks a failed check as failed, never as a healthy plant', async () => {
+    askAboutImage.mockRejectedValue(new Error('quota exceeded'));
+    const { detectPlantDisease } = await import('./detect-plant-disease');
+    expect((await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' })).failed).toBe(true);
+  });
+
   it('refuses internal addresses without calling Gemini', async () => {
     const { detectPlantDisease } = await import('./detect-plant-disease');
     const out = await detectPlantDisease({ photoUrl: 'https://169.254.169.254/latest/meta-data', idToken: 'good-token' });
+    expect(out.failed).toBe(true);
     expect(out.plantCondition).toBe('Not analysed');
     expect(askAboutImage).not.toHaveBeenCalled();
   });
