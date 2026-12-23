@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useReducer, useCallback } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -15,10 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { getAuth } from 'firebase/auth';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import {
-  getFirestore,
   collection,
   addDoc,
   query,
@@ -27,20 +24,19 @@ import {
   deleteDoc,
   doc,
   serverTimestamp,
-  DocumentData,
   Timestamp,
   updateDoc
 } from 'firebase/firestore';
-import { firebaseApp } from '@/lib/firebase';
+import { firestore } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRequireUser } from '@/hooks/use-require-user';
+import { savePlant, type Plant } from '@/services/garden-service';
 import { dueAt, tickReminder, type Reminder } from '@/lib/reminders';
-import { Leaf, Plus, Calendar, X, AlertCircle, ArrowLeft, Camera, AlertTriangle, Droplet, User, Check, Bell, Clock } from 'lucide-react';
+import { Leaf, Plus, Calendar, X, ArrowLeft, Droplet, Check, Bell, Clock } from 'lucide-react';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { BottomNavbar } from '@/components/BottomNavbar';
-import { recordUserActivity } from '@/services/activity-service';
-import CloudinaryCameraCapture from '@/components/CloudinaryCameraCapture';
+import { PhotoPicker } from '@/components/PhotoPicker';
 import {
   Select,
   SelectContent,
@@ -66,17 +62,6 @@ import {
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { requestNotificationPermission, checkDueReminders } from "@/lib/notifications";
-
-// Types for plants and reminders
-type Plant = {
-  id: string;
-  name: string;
-  species: string;
-  imageUrl: string;
-  createdAt: any;
-  userEmail: string;
-};
-
 
 type GardenState = {
   plants: Plant[];
@@ -163,7 +148,7 @@ export default function MyGardenPage() {
   const { toast } = useToast();
   const [newPlantName, setNewPlantName] = useState('');
   const [newPlantSpecies, setNewPlantSpecies] = useState('');
-  const [newPlantImage, setNewPlantImage] = useState<File | null>(null);
+  const [newPlantPhoto, setNewPlantPhoto] = useState('');
   const [newReminderTitle, setNewReminderTitle] = useState('');
   const [newReminderDesc, setNewReminderDesc] = useState('');
   const [newReminderDate, setNewReminderDate] = useState(''); // yyyy-mm-dd
@@ -172,8 +157,6 @@ export default function MyGardenPage() {
   const [newReminderRecurrence, setNewReminderRecurrence] = useState<Reminder['recurrence']>('none');
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [showReminderForm, setShowReminderForm] = useState(false);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [showCamera, setShowCamera] = useState(false);
 
   // Use reducer for complex state management
   const [gardenState, dispatch] = useReducer(gardenReducer, {
@@ -186,9 +169,7 @@ export default function MyGardenPage() {
     deletingItem: false
   });
 
-  const auth = getAuth(firebaseApp);
-  const storage = getStorage(firebaseApp);
-  const db = getFirestore(firebaseApp);
+  const db = firestore;
 
   // Load plants and reminders when user is authenticated
   useEffect(() => {
@@ -218,8 +199,8 @@ export default function MyGardenPage() {
       const plantsData = querySnapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
-      } as Plant));
-      
+      } as Plant)).sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
+
       dispatch({ type: 'SET_PLANTS', payload: plantsData });
     } catch (error) {
       console.error('Error loading plants:', error);
@@ -270,51 +251,17 @@ export default function MyGardenPage() {
     dispatch({ type: 'ADDING_PLANT', payload: true });
     
     try {
-      let imageUrl = '';
-      if (newPlantImage) {
-        const storageRef = ref(storage, `plants/${user.email}/${Date.now()}_${newPlantImage.name}`);
-        await uploadBytes(storageRef, newPlantImage);
-        imageUrl = await getDownloadURL(storageRef);
-      }
-
-      const newPlantData = {
-        userEmail: user.email,
-        name: newPlantName,
-        species: newPlantSpecies,
-        imageUrl,
-        createdAt: serverTimestamp(),
-      };
-
-      const docRef = await addDoc(collection(db, 'plants'), newPlantData);
-
-      // Add to local state
-      const newPlant = {
-        id: docRef.id,
-        ...newPlantData,
-        createdAt: new Date() // Use client date for immediate display
-      } as Plant;
-      
-      dispatch({ type: 'ADD_PLANT', payload: newPlant });
-
-      // Record user activity
-      await recordUserActivity(user, {
-        type: 'garden_add',
-        title: `Added ${newPlantName} to garden`,
-        description: newPlantSpecies ? `Species: ${newPlantSpecies}` : undefined,
-        relatedId: docRef.id,
-        iconType: 'flower'
-      });
-
+      const { plant, photoFailed } = await savePlant(user, { name: newPlantName, species: newPlantSpecies, photo: newPlantPhoto });
+      dispatch({ type: 'ADD_PLANT', payload: plant });
       toast({
-        title: 'Success',
-        description: 'Plant added to your garden.',
+        title: 'Plant added',
+        description: photoFailed
+          ? 'The photo could not be stored, so the plant was saved without it.'
+          : `${plant.name} is in your garden.`,
       });
-
-      // Clear form
       setNewPlantName('');
       setNewPlantSpecies('');
-      setNewPlantImage(null);
-      setImagePreview(null);
+      setNewPlantPhoto('');
     } catch (error) {
       console.error('Error adding plant:', error);
       toast({
@@ -484,54 +431,17 @@ export default function MyGardenPage() {
     }
   };
 
-  const handleImageChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      // Check file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast({
-          variant: "destructive",
-          title: "File Too Large",
-          description: "Image must be less than 5MB.",
-        });
-        return;
-      }
-      
-      setNewPlantImage(file);
-      
-      // Create preview using URL.createObjectURL for better performance
-      const objectUrl = URL.createObjectURL(file);
-      setImagePreview(objectUrl);
-      
-      // Clean up the object URL when no longer needed
-      return () => URL.revokeObjectURL(objectUrl);
-    }
-  }, [toast]);
-
-  const handleCameraCapture = (url: string, publicId: string) => {
-    setImagePreview(url);
-    
-    // Fetch the image as a blob to store it properly
-    fetch(url)
-      .then(response => response.blob())
-      .then(blob => {
-        const file = new File([blob], `${publicId}.jpg`, { type: 'image/jpeg' });
-        setNewPlantImage(file);
-        setShowCamera(false);
-        
-        toast({
-          title: "Photo Captured",
-          description: "Image has been captured successfully.",
-        });
-      })
-      .catch(error => {
-        console.error('Error processing captured image:', error);
-        toast({
-          variant: "destructive",
-          title: "Capture Error",
-          description: "Failed to process captured image. Please try again.",
-        });
+  const enableNotifications = async () => {
+    if (await requestNotificationPermission()) {
+      toast({ title: 'Notifications on', description: 'You will see reminders when they are due while GreenHealth is open.' });
+      void checkDueReminders();
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Notifications blocked',
+        description: 'Allow notifications for this site in your browser settings.',
       });
+    }
   };
 
   const plantCard = (plant: Plant) => (
@@ -726,21 +636,7 @@ export default function MyGardenPage() {
                         variant="outline" 
                         size="sm" 
                         className="w-full"
-                        onClick={async () => {
-                          const hasPermission = await requestNotificationPermission();
-                          if (hasPermission) {
-                            toast({
-                              title: "Notifications Enabled",
-                              description: "You'll receive reminders for your plants."
-                            });
-                          } else {
-                            toast({
-                              variant: "destructive",
-                              title: "Notifications Blocked",
-                              description: "Please enable notifications in your browser settings."
-                            });
-                          }
-                        }}
+                        onClick={enableNotifications}
                       >
                         <Bell className="h-4 w-4 mr-2" />
                         Enable Notifications
@@ -800,103 +696,21 @@ export default function MyGardenPage() {
               />
             </div>
             <div>
-              <Label htmlFor="plant-image" className="block mb-1">Image (Optional)</Label>
-              
-              {showCamera ? (
-                <div className="mb-4">
-                  <CloudinaryCameraCapture 
-                    onCaptureSuccess={handleCameraCapture}
-                    onCaptureError={(error) => {
-                      toast({
-                        variant: "destructive",
-                        title: "Camera Error",
-                        description: error?.message || "Failed to access camera",
-                      });
-                      setShowCamera(false);
-                    }}
-                    buttonText="Take Photo"
-                    folder="garden-plants"
-                  />
-                </div>
-              ) : imagePreview ? (
-                <div className="relative h-40 mb-2 rounded-lg overflow-hidden border border-border/30">
-                  <Image
-                    src={imagePreview}
-                    alt="Plant preview"
-                    fill
-                    sizes="(max-width: 768px) 100vw, 300px"
-                    priority
-                    style={{ objectFit: 'cover' }}
-                  />
-                  <button
-                    className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
-                    onClick={() => {
-                      setNewPlantImage(null);
-                      setImagePreview(null);
-                    }}
-                    aria-label="Remove image"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ) : (
-                <div className="border border-dashed border-border/50 bg-primary/5 rounded-lg p-4 text-center mb-2">
-                  <label htmlFor="plant-image" className="cursor-pointer block">
-                    <Leaf className="h-8 w-8 mx-auto text-primary/50 mb-2" />
-                    <span className="text-sm text-muted-foreground">Click to select an image</span>
-                  </label>
-                </div>
-              )}
-              
-              {!showCamera && !imagePreview && (
-                <div className="grid grid-cols-2 gap-2 mt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => document.getElementById('plant-image')?.click()}
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Choose Image
+              <p className="mb-2 text-sm font-medium leading-none">Photo (Optional)</p>
+              <PhotoPicker
+                photo={newPlantPhoto}
+                onPhoto={setNewPlantPhoto}
+                disabled={gardenState.addingPlant}
+                className="md:grid-cols-2"
+                frameClassName="h-40 md:h-40"
+                placeholder={<Leaf className="h-10 w-10 text-primary/50" />}
+              >
+                {newPlantPhoto && (
+                  <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => setNewPlantPhoto('')}>
+                    <X className="mr-2 h-4 w-4" /> Remove photo
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => setShowCamera(true)}
-                  >
-                    <Camera className="h-4 w-4 mr-2" />
-                    Take Photo
-                  </Button>
-                </div>
-              )}
-
-              {showCamera && (
-                <div className="text-xs text-muted-foreground mt-1 mb-1 bg-amber-50 p-2 rounded-md">
-                  <AlertTriangle className="h-3 w-3 inline-block mr-1" />
-                  Camera access is required. Please allow permission when prompted.
-                </div>
-              )}
-              
-              {!showCamera && imagePreview && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full mt-2"
-                  onClick={() => setShowCamera(true)}
-                >
-                  <Camera className="h-4 w-4 mr-2" />
-                  Take New Photo
-                </Button>
-              )}
-              
-              <Input
-                id="plant-image"
-                type="file"
-                accept="image/*"
-                onChange={handleImageChange}
-                className="hidden"
-              />
+                )}
+              </PhotoPicker>
             </div>
           </CardContent>
           <CardFooter>
@@ -1328,21 +1142,7 @@ export default function MyGardenPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={async () => {
-                  const hasPermission = await requestNotificationPermission();
-                  if (hasPermission) {
-                    toast({
-                      title: "Notifications Enabled",
-                      description: "You'll receive reminders for your plants."
-                    });
-                  } else {
-                    toast({
-                      variant: "destructive",
-                      title: "Notifications Blocked",
-                      description: "Please enable notifications in your browser settings."
-                    });
-                  }
-                }}
+                onClick={enableNotifications}
                 className="flex items-center gap-1.5 border-border/50 focus:ring-primary"
               >
                 <Bell className="h-4 w-4" />
