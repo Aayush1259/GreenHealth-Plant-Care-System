@@ -34,6 +34,7 @@ import {
 import { firebaseApp } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRequireUser } from '@/hooks/use-require-user';
+import { dueAt, tickReminder, type Reminder } from '@/lib/reminders';
 import { Leaf, Plus, Calendar, X, AlertCircle, ArrowLeft, Camera, AlertTriangle, Droplet, User, Check, Bell, Clock } from 'lucide-react';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
@@ -83,21 +84,6 @@ type Plant = {
   userEmail: string;
 };
 
-type Reminder = {
-  id: string;
-  title: string;
-  description?: string;
-  plantId?: string;  // Link to specific plant
-  plantName?: string; // For display purposes
-  dueDate: any;  // Timestamp
-  recurrence?: 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
-  recurrenceInterval?: number;
-  reminderType: 'water' | 'fertilize' | 'prune' | 'repot' | 'other';
-  completed: boolean;
-  notificationSent: boolean;
-  createdAt: any;
-  userEmail: string;
-};
 
 type GardenState = {
   plants: Plant[];
@@ -172,6 +158,10 @@ const formatDateWithTime = (dateObject: Date): string => {
   
   return `${datePart} at ${timePart}`;
 };
+
+// What still needs doing first, soonest at the top; finished ones last
+const byDate = (a: Reminder, b: Reminder) =>
+  Number(a.completed) - Number(b.completed) || dueAt(a).getTime() - dueAt(b).getTime();
 
 export default function MyGardenPage() {
   const user = useRequireUser();
@@ -280,8 +270,8 @@ export default function MyGardenPage() {
       const remindersData = querySnapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
-      } as Reminder));
-      
+      } as Reminder)).sort(byDate);
+
       dispatch({ type: 'SET_REMINDERS', payload: remindersData });
     } catch (error) {
       console.error('Error loading reminders:', error);
@@ -505,37 +495,13 @@ export default function MyGardenPage() {
   };
 
   const toggleReminderCompletion = async (reminder: Reminder) => {
-    if (!user?.email) return;
-
-    dispatch({ type: 'DELETING_ITEM', payload: true });
-    
     try {
-      const reminderRef = doc(db, 'reminders', reminder.id);
-      
-      // Toggle the completion status
-      const updatedCompletion = !reminder.completed;
-      
-      await updateDoc(reminderRef, {
-        completed: updatedCompletion,
-        // If marking as complete, also mark notification as sent to prevent further notifications
-        ...(updatedCompletion ? { notificationSent: true } : {})
-      });
-      
-      // Update local state
-      dispatch({ 
-        type: 'UPDATE_REMINDER', 
-        payload: {
-          id: reminder.id,
-          changes: { 
-            completed: updatedCompletion,
-            ...(updatedCompletion ? { notificationSent: true } : {})
-          }
-        }
-      });
-      
+      const { changes, next } = tickReminder(reminder);
+      await updateDoc(doc(db, 'reminders', reminder.id), changes);
+      dispatch({ type: 'UPDATE_REMINDER', payload: { id: reminder.id, changes } });
       toast({
-        title: updatedCompletion ? 'Marked as complete' : 'Marked as incomplete',
-        description: reminder.title,
+        title: next ? 'Done for now' : changes.completed ? 'Marked as complete' : 'Marked as incomplete',
+        description: next ? `${reminder.title}: next on ${formatDateWithTime(next)}` : reminder.title,
       });
     } catch (error) {
       console.error('Error updating reminder:', error);
@@ -544,8 +510,6 @@ export default function MyGardenPage() {
         title: 'Error',
         description: 'Could not update reminder status.',
       });
-    } finally {
-      dispatch({ type: 'DELETING_ITEM', payload: false });
     }
   };
 
@@ -1056,7 +1020,7 @@ export default function MyGardenPage() {
                   <p className="text-sm text-muted-foreground">No reminders yet. Add one above!</p>
                 </div>
               ) : (
-                gardenState.reminders.map((reminder) => (
+                [...gardenState.reminders].sort(byDate).map((reminder) => (
                   <div 
                     key={reminder.id} 
                     className={cn(

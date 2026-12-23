@@ -1,22 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, Leaf, Droplet, Check, Plus, Calendar, X } from 'lucide-react';
+import { Bell, Leaf, Droplet, Plus, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { 
-  getFirestore, 
   collection, 
   query, 
   where, 
   getDocs, 
   doc, 
-  updateDoc, 
-  Timestamp
+  updateDoc
 } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
+import { useAuth } from '@/contexts/AuthContext';
+import { tickReminder, type Reminder } from '@/lib/reminders';
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import { firebaseApp } from '@/lib/firebase';
+import { firestore } from '@/lib/firebase';
 import { requestNotificationPermission, checkDueReminders } from "@/lib/notifications";
 import {
   DropdownMenu,
@@ -26,22 +25,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Icons } from '@/components/icons';
-
-// Types
-type Reminder = {
-  id: string;
-  title: string;
-  description?: string;
-  plantId?: string;
-  plantName?: string;
-  dueDate: any;
-  recurrence?: 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
-  reminderType: 'water' | 'fertilize' | 'prune' | 'repot' | 'other';
-  completed: boolean;
-  notificationSent: boolean;
-  createdAt: any;
-  userEmail: string;
-};
 
 interface ReminderDropdownProps {
   buttonClassName?: string;
@@ -69,32 +52,13 @@ export default function ReminderDropdown({
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(false);
   
-  const auth = getAuth(firebaseApp);
-  const db = getFirestore(firebaseApp);
-  const user = auth.currentUser;
+  const db = firestore;
+  const { user, userProfile } = useAuth();
   
-  // Fetch reminders on component mount
   useEffect(() => {
-    if (user) {
-      loadReminders();
-      
-      // Set up notifications
-      const setupNotifications = async () => {
-        await requestNotificationPermission();
-        await checkDueReminders();
-      };
-      
-      setupNotifications();
-      
-      // Check for due reminders periodically
-      const notificationInterval = setInterval(() => {
-        void checkDueReminders();
-      }, 60000); // Check every minute
-      
-      return () => {
-        clearInterval(notificationInterval);
-      };
-    }
+    if (user) loadReminders();
+    else setReminders([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
   
   const loadReminders = async () => {
@@ -124,36 +88,13 @@ export default function ReminderDropdown({
   };
   
   const toggleReminderCompletion = async (reminder: Reminder) => {
-    if (!user?.email) return;
-    
     try {
-      const reminderRef = doc(db, 'reminders', reminder.id);
-      
-      // Toggle the completion status
-      const updatedCompletion = !reminder.completed;
-      
-      await updateDoc(reminderRef, {
-        completed: updatedCompletion,
-        // If marking as complete, also mark notification as sent to prevent further notifications
-        ...(updatedCompletion ? { notificationSent: true } : {})
-      });
-      
-      // Update local state
-      setReminders(prev => 
-        prev.map(r => 
-          r.id === reminder.id 
-            ? { 
-                ...r, 
-                completed: updatedCompletion,
-                ...(updatedCompletion ? { notificationSent: true } : {})
-              } 
-            : r
-        )
-      );
-      
+      const { changes, next } = tickReminder(reminder);
+      await updateDoc(doc(db, 'reminders', reminder.id), changes);
+      setReminders(prev => prev.map(r => (r.id === reminder.id ? { ...r, ...changes } : r)));
       toast({
-        title: updatedCompletion ? 'Marked as complete' : 'Marked as incomplete',
-        description: reminder.title,
+        title: next ? 'Done for now' : 'Marked as complete',
+        description: next ? `${reminder.title}: next on ${formatDateWithTime(next)}` : reminder.title,
       });
     } catch (error) {
       console.error('Error updating reminder:', error);
