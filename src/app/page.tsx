@@ -145,7 +145,7 @@ export default function HomePage() {
       </header>
 
       {/* PWA Install Banner */}
-      <div className="mb-6 bg-green-50 rounded-lg p-4 flex items-center justify-between">
+      <div className="mb-6 bg-green-50 rounded-lg p-4 flex items-center justify-between gap-3 [@media(display-mode:standalone)]:hidden">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
             <Download className="h-5 w-5 text-green-600" />
@@ -165,14 +165,15 @@ export default function HomePage() {
       </div>
 
       {/* Image Slider */}
-      <section className="relative h-56 mb-8 rounded-lg overflow-hidden shadow-md">
-        {images.map((image, index) => (
+      <section className="relative h-56 sm:h-72 lg:h-96 [@media(max-height:500px)]:h-44 mb-8 rounded-lg overflow-hidden shadow-md">
+        {/* Load only the photo on show, the one before and the one after. */}
+        {images.map((image, index) => [0, 1, images.length - 1].includes((index - currentImage + images.length) % images.length) && (
           <Image
             key={index}
             src={image}
             alt={`Plant Image ${index + 1}`}
             fill={true}
-            sizes="100%"
+            sizes="(min-width: 1024px) 1024px, 100vw"
             priority={index === 0}
             style={{ 
               objectFit: 'cover',
@@ -188,13 +189,14 @@ export default function HomePage() {
         </div>
         
         {/* Dots for slider navigation */}
-        <div className="absolute bottom-2 right-4 flex space-x-1">
+        <div className="absolute bottom-1 right-2 flex">
           {images.map((_, index) => (
             <button
               key={index}
               aria-label={`View image ${index + 1}`}
-              className={`w-2 h-2 rounded-full transition-all ${
-                currentImage === index ? 'bg-white scale-125' : 'bg-white/50'
+              aria-current={currentImage === index}
+              className={`relative h-6 w-6 before:absolute before:inset-2 before:rounded-full before:transition-transform ${
+                currentImage === index ? 'before:bg-white before:scale-125' : 'before:bg-white/50'
               }`}
               onClick={() => setCurrentImage(index)}
             />
@@ -205,9 +207,9 @@ export default function HomePage() {
       {/* Features */}
       <section className="mb-12">
         <h2 className="text-xl font-semibold mb-4">Features</h2>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="hinge-gap grid grid-cols-2 gap-4 md:grid-cols-3">
           {features.map((feature) => (
-            <Link key={feature.title} href={feature.href}>
+            <Link key={feature.title} href={feature.href} className="last:col-span-2 md:last:col-span-1">
               <Card className="card-hover border border-border/30 h-full">
                 <CardHeader className="pb-2">
                   <div className={`w-10 h-10 rounded-full ${feature.color} flex items-center justify-center mb-2`}>
@@ -227,7 +229,7 @@ export default function HomePage() {
       </section>
       
       {/* Recent Activity Section */}
-      <section className="mb-20">
+      <section className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold">Recent Activity</h2>
           {hasMounted && user && (

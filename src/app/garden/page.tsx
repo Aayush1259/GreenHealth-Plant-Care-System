@@ -486,14 +486,14 @@ export default function MyGardenPage() {
 
   if (!user) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex h-dvh items-center justify-center">
         <Icons.spinner className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="app-container min-h-screen bg-background pb-28">
+    <div className="app-container min-h-dvh bg-background pb-28">
       {/* Header - Updated to match Plant Identification page */}
       <header className="app-header">
         <div className="flex items-center">
@@ -740,7 +740,7 @@ export default function MyGardenPage() {
             <Icons.spinner className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="hinge-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Existing Plants */}
             {gardenState.plants.map((plant) => (
               plantCard(plant)
@@ -968,7 +968,7 @@ export default function MyGardenPage() {
 
       {/* New Reminder Dialog */}
       <Dialog open={showReminderForm} onOpenChange={setShowReminderForm}>
-        <DialogContent className="sm:max-w-[525px] p-0 overflow-hidden border-none rounded-xl">
+        <DialogContent className="max-h-[92dvh] gap-0 overflow-y-auto rounded-xl border-none p-0 sm:max-w-[525px]">
           <div className="bg-gradient-to-r from-primary/20 to-primary/5 p-6 border-b">
             <DialogHeader>
               <div className="flex items-center gap-2 mb-1">
@@ -1161,7 +1161,7 @@ export default function MyGardenPage() {
             </div>
           </div>
           
-          <div className="p-6 bg-muted/30 border-t flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/30 p-6">
             <div>
               <Button
                 variant="outline"
@@ -1203,17 +1203,8 @@ export default function MyGardenPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Sign Out Button */}
-      <div className="fixed bottom-20 right-4 z-10">
-        <Button 
-          onClick={() => {
-            logOut();
-            router.push('/'); 
-          }}
-          variant="destructive"
-          size="sm"
-          className="rounded-full shadow-md"
-        >
+      <div className="mb-20 text-center">
+        <Button variant="outline" size="sm" onClick={() => void logOut().then(() => router.push('/'))}>
           Sign Out
         </Button>
       </div>

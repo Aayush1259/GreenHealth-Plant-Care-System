@@ -8,6 +8,10 @@ export default {
   ],
   theme: {
   	extend: {
+  		// Side menu: computers, and phones held sideways. Same query as globals.css.
+  		screens: {
+  			rail: { raw: '(min-width: 1024px), (min-width: 600px) and (max-height: 500px)' },
+  		},
   		colors: {
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',

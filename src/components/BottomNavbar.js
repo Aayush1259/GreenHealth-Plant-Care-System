@@ -17,7 +17,7 @@ export function BottomNavbar() {
 
   if (!hasMounted) {
     return (
-      <footer className="fixed bottom-0 left-0 w-full bg-white border-t border-border/30 py-2 px-2 z-10">
+      <footer className="app-nav fixed bottom-0 left-0 z-10 w-full border-t border-border/30 bg-white px-2 py-2 rail:h-full rail:w-24 rail:border-r rail:border-t-0 rail:px-0">
         <div className="h-14"></div>
       </footer>
     );
@@ -30,8 +30,8 @@ export function BottomNavbar() {
   ];
 
   return (
-    <footer className="fixed bottom-0 left-0 w-full bg-white border-t border-border/30 py-2 px-2 z-10">
-      <nav className="flex justify-around max-w-md mx-auto">
+    <footer className="app-nav fixed bottom-0 left-0 z-10 w-full border-t border-border/30 bg-white px-2 py-2 rail:h-full rail:w-24 rail:border-r rail:border-t-0 rail:px-0">
+      <nav aria-label="Main" className="mx-auto flex max-w-md justify-around rail:h-full rail:flex-col rail:items-center rail:justify-center rail:gap-4">
         {navItems.map((item) => {
           const isActive = pathname === item.path;
           const IconComponent = item.icon;

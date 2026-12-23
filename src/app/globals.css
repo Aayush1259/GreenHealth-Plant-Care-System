@@ -113,7 +113,8 @@ body {
   }
   
   .app-container {
-    @apply container mx-auto py-6 px-4 max-w-md pb-16;
+    /* One column on phones, wider on unfolded phones, tablets and computers. */
+    @apply mx-auto w-full max-w-md px-4 py-6 pb-28 sm:max-w-2xl sm:px-6 lg:max-w-5xl lg:pt-10 rail:pb-10;
   }
   
   .app-header {
@@ -126,5 +127,39 @@ body {
   
   .nav-text {
     @apply text-xs font-medium;
+  }
+}
+
+/* The menu sits at the bottom, and moves to the left on computers and on phones held
+   sideways, where height is short. `rail` is defined in tailwind.config.ts. */
+.app-nav {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px), (min-width: 600px) and (max-height: 500px) {
+  body:has(.app-nav) {
+    padding-left: calc(6rem + env(safe-area-inset-left));
+  }
+  .app-nav {
+    padding-left: env(safe-area-inset-left);
+  }
+}
+
+/* Two screens side by side (some foldables): keep the two halves clear of the hinge. */
+@media (horizontal-viewport-segments: 2) {
+  .app-container {
+    max-width: none;
+  }
+  .hinge-gap {
+    column-gap: max(1.5rem, calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
