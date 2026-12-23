@@ -13,8 +13,12 @@ changing and why: [PRD](docs/PRD.md) · [technical design](docs/TRD.md) ·
   soil and ecosystem notes (Gemini).
 - **Disease check** from a photo: likely problem, causes, treatment and prevention,
   with the model's own confidence when it gives one.
-- **Garden**: save plants and set care reminders (Firebase Auth and Firestore).
-- **Image upload** through Cloudinary.
+- **Garden**: save plants with a photo and set care reminders. A repeating reminder moves to
+  its next date when you tick it (Firebase Auth and Firestore).
+- **Photos** are made smaller in the browser, which also drops hidden data such as GPS.
+  Garden and profile photos are stored in Cloudinary; photos you only check are not stored.
+- **Any screen**: phones, foldables, tablets and desktop, and it can be installed as an app.
+  Reminders show while the app is open; background checks depend on the browser.
 
 Results are AI-generated and can be wrong; they are not professional advice.
 
@@ -47,7 +51,7 @@ the database and storage rules with `npm run deploy:rules` (Firebase CLI).
 ## Tests
 
 ```bash
-npm test          # Vitest: AI safety checks and both AI flows, with Gemini mocked
+npm test          # Vitest: AI safety checks, both AI flows (Gemini mocked), reminders
 npm run typecheck
 npm run build
 ```
