@@ -2,8 +2,6 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firest
 import { firestore } from '@/lib/firebase';
 import { User } from 'firebase/auth';
 import { Timestamp } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from '@/lib/firebase';
 
 export interface UserProfile {
   uid: string;
@@ -15,11 +13,6 @@ export interface UserProfile {
   gardenZone?: string;
   expertise?: 'beginner' | 'intermediate' | 'advanced';
   pushNotifications?: boolean;
-  emailNotifications?: boolean;
-  notificationSettings?: {
-    emailNotifications: boolean;
-    pushNotifications: boolean;
-  };
   lastLogin?: any;
   role?: 'user' | 'admin';
 }
@@ -84,55 +77,3 @@ export const updateUserProfile = async (uid: string, data: Partial<UserProfile>)
     throw error;
   }
 };
-
-export async function updateUserPreferences(
-  uid: string,
-  preferences: {
-    plantPreferences?: string[];
-    gardenZone?: string;
-    expertise?: 'beginner' | 'intermediate' | 'advanced';
-    pushNotifications?: boolean;
-    emailNotifications?: boolean;
-  }
-): Promise<void> {
-  try {
-    const userRef = doc(firestore, 'users', uid);
-    
-    // Remove undefined values to avoid overwriting with undefined
-    const cleanedPreferences = Object.fromEntries(
-      Object.entries(preferences).filter(([_, v]) => v !== undefined)
-    );
-    
-    await updateDoc(userRef, {
-      ...cleanedPreferences,
-      updatedAt: serverTimestamp()
-    });
-  } catch (error) {
-    console.error('Error updating user preferences:', error);
-    throw error;
-  }
-}
-
-export async function uploadProfilePicture(
-  uid: string, 
-  file: File | Blob
-): Promise<string> {
-  try {
-    // Create storage reference
-    const storageRef = ref(storage, `users/${uid}/profile-picture`);
-    
-    // Upload file
-    const uploadTask = await uploadBytes(storageRef, file);
-    
-    // Get download URL
-    const downloadURL = await getDownloadURL(uploadTask.ref);
-    
-    // Update user profile with new photo URL
-    await updateUserProfile(uid, { photoURL: downloadURL });
-    
-    return downloadURL;
-  } catch (error) {
-    console.error('Error uploading profile picture:', error);
-    throw error;
-  }
-} 

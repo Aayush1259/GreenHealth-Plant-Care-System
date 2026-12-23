@@ -11,7 +11,6 @@ import {
   signInWithPopup,
   sendPasswordResetEmail,
   updateProfile as firebaseUpdateProfile,
-  updateEmail as firebaseUpdateEmail,
   updatePassword as firebaseUpdatePassword,
   EmailAuthProvider,
   reauthenticateWithCredential
@@ -112,6 +111,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       const user = result.user;
       await firebaseUpdateProfile(user, { displayName: name });
       await createUserDocument(user, { displayName: name });
+      // The sign-in listener may have created the profile first, before the name was known.
+      await updateUserProfile(user.uid, { displayName: name });
       return user;
     } catch (error: any) {
       console.error('Sign up error:', error);
@@ -170,11 +171,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       
       if (Object.keys(authUpdates).length > 0) {
         await firebaseUpdateProfile(user, authUpdates);
-      }
-      
-      // Ensure we pass a string to firebaseUpdateEmail
-      if (data.email !== undefined && typeof data.email === 'string' && data.email !== user.email) {
-        await firebaseUpdateEmail(user, data.email);
       }
       
       // Update Firestore document (this can handle nulls if your schema allows)
