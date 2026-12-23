@@ -11,6 +11,8 @@ import { auth } from '@/lib/firebase';
  */
 export async function getAiToken(): Promise<string | undefined> {
   try {
+    // Wait for a saved session first: a guest sign-in now would replace the real account.
+    await auth.authStateReady();
     const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
     return await user.getIdToken();
   } catch (error) {
