@@ -42,11 +42,6 @@ import { BottomNavbar } from '@/components/BottomNavbar';
 import { recordUserActivity } from '@/services/activity-service';
 import CloudinaryCameraCapture from '@/components/CloudinaryCameraCapture';
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -64,14 +59,12 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { requestNotificationPermission, checkDueReminders } from "@/lib/notifications";
 
 // Types for plants and reminders
@@ -173,7 +166,7 @@ export default function MyGardenPage() {
   const [newPlantImage, setNewPlantImage] = useState<File | null>(null);
   const [newReminderTitle, setNewReminderTitle] = useState('');
   const [newReminderDesc, setNewReminderDesc] = useState('');
-  const [newReminderDate, setNewReminderDate] = useState<Date | null>(null);
+  const [newReminderDate, setNewReminderDate] = useState(''); // yyyy-mm-dd
   const [newReminderTime, setNewReminderTime] = useState<string>("12:00");
   const [newReminderType, setNewReminderType] = useState<Reminder['reminderType']>('water');
   const [newReminderRecurrence, setNewReminderRecurrence] = useState<Reminder['recurrence']>('none');
@@ -384,15 +377,11 @@ export default function MyGardenPage() {
       }
 
       // Create a combined date and time
-      const combinedDateTime = new Date(newReminderDate);
-      if (newReminderTime) {
-        const [hours, minutes] = newReminderTime.split(':').map(Number);
-        combinedDateTime.setHours(hours, minutes);
-      }
-      
+      const combinedDateTime = new Date(`${newReminderDate}T${newReminderTime || '12:00'}`);
+
       const reminderData = {
         userEmail: user.email,
-        title: newReminderTitle,
+        title: newReminderTitle.trim(),
         description: newReminderDesc || null,
         plantId: (selectedPlantId && selectedPlantId !== 'none') ? selectedPlantId : null,
         plantName: plantName,
@@ -424,7 +413,7 @@ export default function MyGardenPage() {
       // Reset form
       setNewReminderTitle('');
       setNewReminderDesc('');
-      setNewReminderDate(null);
+      setNewReminderDate('');
       setNewReminderTime("12:00");
       setNewReminderType('water');
       setNewReminderRecurrence('none');
@@ -1228,30 +1217,15 @@ export default function MyGardenPage() {
               </div>
               
               <div className="space-y-3">
-                <Label className="text-sm font-medium">Due Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-full justify-start text-left font-normal border-border/50 focus:ring-primary bg-white",
-                        !newReminderDate && "text-muted-foreground"
-                      )}
-                    >
-                      <Calendar className="mr-2 h-4 w-4 text-primary" />
-                      {newReminderDate ? format(newReminderDate, "PPP") : "Select a date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <CalendarComponent
-                      mode="single"
-                      selected={newReminderDate || undefined}
-                      onSelect={(date) => setNewReminderDate(date || null)}
-                      initialFocus
-                      className="border rounded-md"
-                    />
-                  </PopoverContent>
-                </Popover>
+                <Label htmlFor="due-date" className="text-sm font-medium">Due Date</Label>
+                <Input
+                  id="due-date"
+                  type="date"
+                  min={format(new Date(), 'yyyy-MM-dd')}
+                  value={newReminderDate}
+                  onChange={(e) => setNewReminderDate(e.target.value)}
+                  className="border-border/50 focus-visible:ring-primary"
+                />
               </div>
             </div>
             
