@@ -295,16 +295,9 @@ export default function LoginPage() {
               </Button>
             </CardContent>
             <CardFooter className="flex justify-center p-6 border-t">
-              <p className="px-8 text-center text-sm text-muted-foreground">
-                By signing in, you agree to our{" "}
-                <Button variant="link" className="p-0 h-auto" onClick={() => {/* Add terms page */}}>
-                  Terms of Service
-                </Button>{" "}
-                and{" "}
-                <Button variant="link" className="p-0 h-auto" onClick={() => {/* Add privacy page */}}>
-                  Privacy Policy
-                </Button>
-                .
+              <p className="text-center text-sm text-muted-foreground">
+                Your plants and reminders are only visible to your account. When you check a photo, it is sent to
+                Google Gemini to get the answer.
               </p>
             </CardFooter>
           </Card>
