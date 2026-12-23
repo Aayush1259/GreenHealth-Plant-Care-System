@@ -58,8 +58,3 @@ export async function uploadImage(file: Blob | string): Promise<UploadResult> {
     return { url: '', publicId: '', success: false, error };
   }
 }
-
-/** Kept for existing callers; the folder is now chosen by the server. */
-export async function uploadToCloudinary(file: string, _folder?: string): Promise<UploadResult> {
-  return uploadImage(file);
-}

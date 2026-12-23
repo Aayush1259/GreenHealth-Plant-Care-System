@@ -2,7 +2,6 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, ReactNode } from 'react';
-import { CloudinaryProvider } from '@/components/CloudinaryConfig';
 import { AuthProvider } from '@/contexts/AuthContext';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -25,9 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <CloudinaryProvider>
-          {children}
-        </CloudinaryProvider>
+        {children}
       </AuthProvider>
     </QueryClientProvider>
   );
