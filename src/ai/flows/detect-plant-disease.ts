@@ -39,7 +39,9 @@ export type DetectPlantDiseaseOutput = { diseaseDetected: boolean; diseaseName: 
 >;
 
 const OutputSchema = z.object({
-  diseaseDetected: z.boolean().catch(false),
+  // No default here: a missing answer must fail, never turn into "healthy".
+  photoIsClear: z.boolean(),
+  diseaseDetected: z.boolean(),
   // Only a score the model actually gave; never a made-up default.
   confidence: z.number().min(0).max(100).optional().catch(undefined),
   ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, z.string().catch('')])),
@@ -50,6 +52,7 @@ const text = (description: string) => ({ type: Type.STRING, description });
 const RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
   properties: {
+    photoIsClear: { type: Type.BOOLEAN, description: 'True only if the photo shows a plant clearly enough to check its health' },
     diseaseDetected: { type: Type.BOOLEAN, description: 'True if a disease, pest or deficiency is visible' },
     diseaseName: text('Name of the problem, or empty if the plant looks healthy'),
     detectedPlant: text('The plant species, as specific as the photo allows'),
@@ -66,7 +69,7 @@ const RESPONSE_SCHEMA: Schema = {
     additionalTips: text('Seasonal or plant-specific advice'),
     confidence: { type: Type.NUMBER, description: 'Your confidence in the diagnosis, 0 to 100' },
   },
-  required: ['diseaseDetected', 'detectedPlant', 'quickSummary', 'plantCondition'],
+  required: ['photoIsClear', 'diseaseDetected', 'detectedPlant', 'quickSummary', 'plantCondition'],
 };
 
 const PROMPT = `You are a plant pathologist. Examine this plant photo.
@@ -74,8 +77,8 @@ const PROMPT = `You are a plant pathologist. Examine this plant photo.
 Say which plant it is, whether a disease, pest, nutrient deficiency or environmental stress is
 visible, how urgent it is, the likely causes, what to do now (organic and conventional options),
 recovery care, prevention, fertiliser guidance if relevant, effects on nearby plants, and extra
-tips. Give your confidence from 0 to 100. If the photo is unclear or does not show a plant, say
-so in quickSummary and set a low confidence. Do not invent details you cannot see or reasonably know.
+tips. Give your confidence from 0 to 100. If the photo is unclear or does not show a plant,
+set photoIsClear to false and say why in quickSummary. Do not invent details you cannot see or reasonably know.
 
 Safety rules: never say a plant is safe to eat or to give to a person or pet; if it may be toxic, say so first.
 For pesticides and fungicides, name the type only, give no mixing amounts, and say to follow the product label and
@@ -93,10 +96,22 @@ export async function detectPlantDisease(input: DetectPlantDiseaseInput): Promis
   }
 
   try {
-    const out = OutputSchema.parse(await askAboutImage(input.photoUrl, PROMPT, RESPONSE_SCHEMA)) as DetectPlantDiseaseOutput;
+    const { photoIsClear, ...out } = OutputSchema.parse(
+      await askAboutImage(input.photoUrl, PROMPT, RESPONSE_SCHEMA),
+    ) as DetectPlantDiseaseOutput & { photoIsClear: boolean };
+    if (!photoIsClear) {
+      return {
+        failed: true,
+        diseaseDetected: false,
+        diseaseName: '',
+        plantCondition: 'Not analysed',
+        quickSummary: `${out.quickSummary || 'The plant could not be seen clearly.'} Try a sharp, well-lit photo of the affected leaves.`,
+      };
+    }
     return {
       ...out,
-      diseaseDetected: Boolean(out.diseaseDetected && out.diseaseName),
+      // A problem the model saw but could not name is still a problem.
+      diseaseName: out.diseaseDetected ? out.diseaseName || 'A problem we could not name' : '',
       detectedPlant: out.detectedPlant || 'Unknown Plant',
       quickSummary: out.quickSummary || 'Analysis completed',
       plantCondition: out.plantCondition || 'See details below',

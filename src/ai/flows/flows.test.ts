@@ -51,7 +51,7 @@ describe('identifyPlant', () => {
 
 describe('detectPlantDisease', () => {
   it('never makes up a confidence score', async () => {
-    askAboutImage.mockResolvedValue({ diseaseDetected: true, diseaseName: 'Powdery mildew', detectedPlant: 'Rose', quickSummary: 'Medium urgency', plantCondition: 'Stressed' });
+    askAboutImage.mockResolvedValue({ photoIsClear: true, diseaseDetected: true, diseaseName: 'Powdery mildew', detectedPlant: 'Rose', quickSummary: 'Medium urgency', plantCondition: 'Stressed' });
     const { detectPlantDisease } = await import('./detect-plant-disease');
     const out = await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' });
     expect(out.diseaseDetected).toBe(true);
@@ -59,17 +59,29 @@ describe('detectPlantDisease', () => {
   });
 
   it('keeps a real confidence score and drops impossible ones', async () => {
-    askAboutImage.mockResolvedValueOnce({ diseaseDetected: false, confidence: 72, detectedPlant: 'Fern', quickSummary: 'Healthy', plantCondition: 'Good' });
+    askAboutImage.mockResolvedValueOnce({ photoIsClear: true, diseaseDetected: false, confidence: 72, detectedPlant: 'Fern', quickSummary: 'Healthy', plantCondition: 'Good' });
     const { detectPlantDisease } = await import('./detect-plant-disease');
     expect((await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' })).confidence).toBe(72);
-    askAboutImage.mockResolvedValueOnce({ diseaseDetected: false, confidence: 640, detectedPlant: 'Fern', quickSummary: 'Healthy', plantCondition: 'Good' });
+    askAboutImage.mockResolvedValueOnce({ photoIsClear: true, diseaseDetected: false, confidence: 640, detectedPlant: 'Fern', quickSummary: 'Healthy', plantCondition: 'Good' });
     expect((await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' })).confidence).toBeUndefined();
   });
 
-  it('does not report a disease without a name', async () => {
-    askAboutImage.mockResolvedValue({ diseaseDetected: true, diseaseName: '', detectedPlant: 'Basil', quickSummary: 'x', plantCondition: 'y' });
+  it('still reports a problem the model saw but did not name', async () => {
+    askAboutImage.mockResolvedValue({ photoIsClear: true, diseaseDetected: true, diseaseName: '', detectedPlant: 'Basil', quickSummary: 'x', plantCondition: 'y' });
     const { detectPlantDisease } = await import('./detect-plant-disease');
-    expect((await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' })).diseaseDetected).toBe(false);
+    const out = await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' });
+    expect(out).toMatchObject({ diseaseDetected: true, diseaseName: 'A problem we could not name' });
+  });
+
+  it.each([
+    ['a photo that is not clear', { photoIsClear: false, diseaseDetected: false, quickSummary: 'This is a photo of a dog.' }],
+    ['no answer about disease', { photoIsClear: true, detectedPlant: 'Rose' }],
+    ['a word instead of yes or no', { photoIsClear: true, diseaseDetected: 'maybe', detectedPlant: 'Rose' }],
+    ['an empty answer', {}],
+  ])('never shows %s as a healthy plant', async (_label, reply) => {
+    askAboutImage.mockResolvedValue(reply);
+    const { detectPlantDisease } = await import('./detect-plant-disease');
+    expect((await detectPlantDisease({ photoUrl: photo, idToken: 'good-token' })).failed).toBe(true);
   });
 
   it('marks a failed check as failed, never as a healthy plant', async () => {
