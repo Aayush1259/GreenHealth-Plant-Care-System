@@ -6,10 +6,12 @@
  * account), (2) carries a real image we are willing to send to Gemini, checked by
  * its bytes rather than the browser's claim, (3) stays within per-user, per-address
  * and daily limits, and (4) can be switched off with AI_ENABLED=false.
- * Limits are kept in memory per server instance.
+ * Limits are shared through Redis when it is set up (shared-limits.ts), otherwise kept in memory.
  */
+import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
 import { verifyIdToken } from '@/ai/auth';
+import { sharedLimitsOn, takeShared } from '@/ai/shared-limits';
 
 export class AiGuardError extends Error {
   constructor(
@@ -97,6 +99,12 @@ export async function requireUser(idToken: unknown): Promise<string | null> {
   return null;
 }
 
+const dailyLimit = () => new AiGuardError('daily_limit', 'Today’s free analyses are used up. Please try again tomorrow.');
+const hourlyLimit = () => new AiGuardError('rate_limited', 'You have analysed a lot of photos this hour. Please wait a little and try again.');
+// Addresses are personal data, so only a short fingerprint of them is stored in Redis.
+const fingerprint = (key: string) => createHash('sha256').update(key).digest('hex').slice(0, 24);
+
+const HOUR_MS = 60 * 60 * 1000;
 const buckets = new Map<string, number[]>();
 let day = '';
 let dayCount = 0;
@@ -107,28 +115,46 @@ export async function checkAiQuota(uid: string | null = null): Promise<void> {
     throw new AiGuardError('disabled', 'Plant analysis is paused right now. Please try again later.');
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-  if (today !== day) {
-    day = today;
-    dayCount = 0;
-  }
-  if (dayCount >= limit('AI_DAILY_CAP', 300)) {
-    throw new AiGuardError('daily_limit', 'Today’s free analyses are used up. Please try again tomorrow.');
-  }
-
   const h = await headers();
   const ip = (h.get('x-forwarded-for') ?? '').split(',')[0].trim() || h.get('x-real-ip') || 'unknown';
   // Count per address and per account: new guest accounts from one address share its limit.
   const keys = [`ip:${ip}`, ...(uid ? [`uid:${uid}`] : [])];
   const now = Date.now();
-  const hourAgo = now - 60 * 60 * 1000;
+  const today = new Date(now).toISOString().slice(0, 10);
+  const perDay = limit('AI_DAILY_CAP', 300);
   const perHour = limit('AI_RATE_LIMIT_PER_HOUR', 20);
-  const recent = keys.map((k) => (buckets.get(k) ?? []).filter((t) => t > hourAgo));
-  if (recent.some((r) => r.length >= perHour)) {
-    throw new AiGuardError('rate_limited', 'You have analysed a lot of photos this hour. Please wait a little and try again.');
+
+  if (sharedLimitsOn()) {
+    const hour = Math.floor(now / HOUR_MS);
+    let full;
+    try {
+      full = await takeShared([
+        { key: `ai:day:${today}`, max: perDay, seconds: 2 * 24 * 60 * 60 },
+        ...keys.map((k) => ({ key: `ai:hour:${hour}:${fingerprint(k)}`, max: perHour, seconds: 2 * 60 * 60 })),
+      ]);
+    } catch (error) {
+      // Redis is down: keep working, but still count in memory below.
+      console.error('Shared limits are not available:', error instanceof Error ? error.message : error);
+    }
+    if (full !== undefined) {
+      if (full) throw full.key.startsWith('ai:day') ? dailyLimit() : hourlyLimit();
+      return;
+    }
   }
+
+  if (today !== day) {
+    day = today;
+    dayCount = 0;
+  }
+  if (dayCount >= perDay) throw dailyLimit();
+  const hourAgo = now - HOUR_MS;
+  const recent = keys.map((k) => (buckets.get(k) ?? []).filter((t) => t > hourAgo));
+  if (recent.some((r) => r.length >= perHour)) throw hourlyLimit();
   keys.forEach((k, i) => buckets.set(k, [...recent[i], now]));
-  if (buckets.size > 10_000) buckets.clear(); // keep memory bounded
+  // Keep memory small by forgetting old visitors only. Clearing everything would reset everyone's limit.
+  if (buckets.size > 10_000) {
+    for (const [k, times] of buckets) if (times[times.length - 1] <= hourAgo) buckets.delete(k);
+  }
   dayCount += 1;
 }
 

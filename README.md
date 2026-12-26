@@ -44,6 +44,7 @@ Environment variables (all listed in [`.env.example`](.env.example)):
 | `GOOGLE_GENAI_API_KEY` | Gemini key (server only) |
 | `GEMINI_MODEL` | Optional model name, default `gemini-2.5-flash` |
 | `AI_ENABLED`, `AI_RATE_LIMIT_PER_HOUR`, `AI_DAILY_CAP` | Safety switch and limits for AI calls |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shares those limits between server copies. Needed on Vercel |
 
 The build needs the Firebase variables, because pages render on the server. Deploy
 the database and storage rules with `npm run deploy:rules` (Firebase CLI).
@@ -79,7 +80,10 @@ npm run build
   (JPEG, PNG, WebP, HEIC), its size (5 MB) and its source (uploads, or https images from
   this app's Cloudinary or the sample-photo hosts; nothing else is fetched).
 - **Rate limits:** per user and per address per hour, plus a daily cap; `AI_ENABLED=false`
-  switches AI off.
+  switches AI off. Vercel runs several copies of the server, so the counts are kept in Redis.
+  In a test with three copies and a limit of 3, one visitor got 9 photos through with counts in
+  memory and 3 with Redis. Addresses are stored only as a fingerprint. If Redis is down, each
+  copy counts for itself.
 - **Row-level access:** Firestore rules give each member access to their own profile,
   plants, reminders and activity only; guests cannot write anything; nobody can give
   themselves a role. Storage rules allow only images up to 5 MB in the user's own folder.
@@ -96,7 +100,6 @@ npm run build
 ## Still to do in v1.0
 
 - Rules tests with the Firebase emulator, and end-to-end tests.
-- AI limits shared across server instances (today they are kept per instance).
 - Clean-up of the remaining lint warnings (mostly unused variables).
 
 ## Tech stack
