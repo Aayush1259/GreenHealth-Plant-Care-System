@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "firebase:emulators": "firebase emulators:start",
     "deploy:rules": "firebase deploy --only firestore,storage",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "vitest run --config eval/vitest.config.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

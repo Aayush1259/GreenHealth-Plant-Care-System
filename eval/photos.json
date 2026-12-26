@@ -1,0 +1,277 @@
+{
+ "source": "https://github.com/pratikkayal/PlantDoc-Dataset",
+ "licence": "CC BY 4.0",
+ "commit": "5467f6012d78d1c446145d5f582da6096f852ae8",
+ "photos": [
+  {
+   "file": "test/Apple Scab Leaf/1b321015-6e33-4f18-aade-888f4383fe92.jpeg.jpg",
+   "plant": "apple",
+   "healthy": false
+  },
+  {
+   "file": "test/Apple Scab Leaf/apple%20scabnew.jpg",
+   "plant": "apple",
+   "healthy": false
+  },
+  {
+   "file": "test/Apple leaf/apple-leaf-isolated-white-background-56631026.jpg",
+   "plant": "apple",
+   "healthy": true
+  },
+  {
+   "file": "test/Apple leaf/20180511_091133-24l1vhg-e1526047988236.jpg",
+   "plant": "apple",
+   "healthy": true
+  },
+  {
+   "file": "test/Apple rust leaf/20130519cedarapplerust.jpg",
+   "plant": "apple",
+   "healthy": false
+  },
+  {
+   "file": "test/Apple rust leaf/4-apple-rust2_19011_matt-bertone.jpg",
+   "plant": "apple",
+   "healthy": false
+  },
+  {
+   "file": "test/Bell_pepper leaf spot/pepper_bacterial-spot_03_zoom.jpg",
+   "plant": "pepper",
+   "healthy": false
+  },
+  {
+   "file": "test/Bell_pepper leaf spot/pepper-spot.jpg",
+   "plant": "pepper",
+   "healthy": false
+  },
+  {
+   "file": "test/Bell_pepper leaf/why-are-my-pepper-plants-yellow-yellow-pepper-plants-yellow-leaves-green-veins-pepper-plants-yellow-veins.jpg",
+   "plant": "pepper",
+   "healthy": true
+  },
+  {
+   "file": "test/Bell_pepper leaf/4825902504_5fa80b65b8_z.jpg",
+   "plant": "pepper",
+   "healthy": true
+  },
+  {
+   "file": "test/Blueberry leaf/P1200665+Vaccinium+alaskaense+vs+ovalifolium+leaf+and++twig+cr.jpg",
+   "plant": "blueberry",
+   "healthy": true
+  },
+  {
+   "file": "test/Blueberry leaf/vaccinium-angustifolium-low-bush-blueberry_0830_124221.jpg",
+   "plant": "blueberry",
+   "healthy": true
+  },
+  {
+   "file": "test/Cherry leaf/e52bbb9a08ede2948ba0c006f02fe7b053ad7831d1df6_1260x1260.jpg",
+   "plant": "cherry",
+   "healthy": true
+  },
+  {
+   "file": "test/Cherry leaf/three-vibrant-leaves-bird-cherry-tree-13905898.jpg",
+   "plant": "cherry",
+   "healthy": true
+  },
+  {
+   "file": "test/Corn Gray leaf spot/show_picture.asp?id=aaaaaaaaaaogcqq&w2=420&h2=378&clip=center,420,378&meta=0.jpg",
+   "plant": "corn",
+   "healthy": false
+  },
+  {
+   "file": "test/Corn Gray leaf spot/IMG_42231.jpg",
+   "plant": "corn",
+   "healthy": false
+  },
+  {
+   "file": "test/Corn leaf blight/2015070295153021.jpg",
+   "plant": "corn",
+   "healthy": false
+  },
+  {
+   "file": "test/Corn leaf blight/02c.jpg",
+   "plant": "corn",
+   "healthy": false
+  },
+  {
+   "file": "test/Corn rust leaf/393.jpg",
+   "plant": "corn",
+   "healthy": false
+  },
+  {
+   "file": "test/Corn rust leaf/1355.50commonrust.jpg",
+   "plant": "corn",
+   "healthy": false
+  },
+  {
+   "file": "test/Peach leaf/peach-leaf-10223898.jpg",
+   "plant": "peach",
+   "healthy": true
+  },
+  {
+   "file": "test/Peach leaf/rose_tree_220430.jpg",
+   "plant": "peach",
+   "healthy": true
+  },
+  {
+   "file": "test/Potato leaf early blight/earlyblightpotato.jpg",
+   "plant": "potato",
+   "healthy": false
+  },
+  {
+   "file": "test/Potato leaf early blight/early-blight-alternaria-alternata-leaf-spotting-on-potato-leaf-X91XJE.jpg",
+   "plant": "potato",
+   "healthy": false
+  },
+  {
+   "file": "test/Potato leaf late blight/LateBlight04.jpg",
+   "plant": "potato",
+   "healthy": false
+  },
+  {
+   "file": "test/Potato leaf late blight/irish-blight-symptoms-on-potato-leaves-atmf8b.jpg",
+   "plant": "potato",
+   "healthy": false
+  },
+  {
+   "file": "test/Raspberry leaf/depositphotos_2795312-stock-photo-green-raspberry-leaf.jpg",
+   "plant": "raspberry",
+   "healthy": true
+  },
+  {
+   "file": "test/Raspberry leaf/leaves-of-raspberry-stock-picture-2529053.jpg",
+   "plant": "raspberry",
+   "healthy": true
+  },
+  {
+   "file": "test/Soyabean leaf/Soybean%20edamame%20leaf1.JPG.jpg",
+   "plant": "soybean",
+   "healthy": true
+  },
+  {
+   "file": "test/Soyabean leaf/stock-photo-fresh-soy-leaves-isolated-on-white-94266130.jpg",
+   "plant": "soybean",
+   "healthy": true
+  },
+  {
+   "file": "test/Squash Powdery mildew leaf/powdery-mildew-on-pumpkin-leaves-close-up-2.jpg",
+   "plant": "squash",
+   "healthy": false
+  },
+  {
+   "file": "test/Squash Powdery mildew leaf/Powdery-Mildew-on-squash.jpg",
+   "plant": "squash",
+   "healthy": false
+  },
+  {
+   "file": "test/Strawberry leaf/strawberry-leaves-isolated-white-34722259.jpg",
+   "plant": "strawberry",
+   "healthy": true
+  },
+  {
+   "file": "test/Strawberry leaf/strawberry-leaves-collection-white-background-36684676.jpg",
+   "plant": "strawberry",
+   "healthy": true
+  },
+  {
+   "file": "test/Tomato Early blight leaf/earlyblight21_.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato Early blight leaf/1234080-Early-Blight.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato Septoria leaf spot/sept4disease-019.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato Septoria leaf spot/early-blight-septoria-ls-fig-3.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato leaf bacterial spot/Tom_Bact7.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato leaf bacterial spot/%2320+Bacterial+Spot+and+Speck.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato leaf late blight/IMG_5808.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato leaf late blight/late_blight_tomato_leaf_spore1x1200.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato leaf mosaic virus/tmv-tomato-9.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato leaf mosaic virus/tmv-tomato-34.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato leaf yellow virus/11-40580_5.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato leaf yellow virus/fwa2013313115151.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato leaf/main-qimg-d9c2a93f60568485c989670d9bbf703b.jpg",
+   "plant": "tomato",
+   "healthy": true
+  },
+  {
+   "file": "test/Tomato leaf/Tomato_leaf.jpg",
+   "plant": "tomato",
+   "healthy": true
+  },
+  {
+   "file": "test/Tomato mold leaf/49%20Leafmold%20Bottom.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/Tomato mold leaf/black_leaf_mold_in_zina_tina.jpg",
+   "plant": "tomato",
+   "healthy": false
+  },
+  {
+   "file": "test/grape leaf black rot/piano%20gully%20spray%20seed%20damage%2006%20%289%29.JPG.jpg",
+   "plant": "grape",
+   "healthy": false
+  },
+  {
+   "file": "test/grape leaf black rot/Black%20rot%20on%20foliage.jpg",
+   "plant": "grape",
+   "healthy": false
+  },
+  {
+   "file": "test/grape leaf/grapes-leaves.jpg",
+   "plant": "grape",
+   "healthy": true
+  },
+  {
+   "file": "test/grape leaf/depositphotos_3443387-stock-photo-the-green-grape-leaf-on.jpg",
+   "plant": "grape",
+   "healthy": true
+  }
+ ]
+}

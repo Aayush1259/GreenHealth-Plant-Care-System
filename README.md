@@ -68,7 +68,14 @@ still need a Gemini key.
 npm test          # Vitest: AI safety checks, both AI flows (Gemini mocked), sign-in tokens, reminders
 npm run typecheck
 npm run build
+npm run eval      # accuracy on 54 labelled photos. Needs a Gemini key and makes 54 calls
 ```
+
+`npm run eval` sends 54 photos of 13 kinds of plant (34 sick, 20 healthy) from the public
+[PlantDoc](https://github.com/pratikkayal/PlantDoc-Dataset) set (CC BY 4.0) through the app's own
+code, and writes `eval/results.json`. **It has not been run yet, so the accuracy is not known.**
+These are crop leaves, not houseplants, and Gemini may have seen the photos before, so a score
+here can be higher than in real use.
 
 ## Security
 
