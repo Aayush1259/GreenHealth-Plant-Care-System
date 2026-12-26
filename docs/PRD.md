@@ -1,6 +1,6 @@
 # GreenHealth: product requirements
 
-Status: draft for v1.0 · Owner: Aayush Modi · Last updated: 2026-11-28
+Status: built, not online yet · Owner: Aayush Modi · Last updated: 2026-12-26
 
 ## One line
 
@@ -9,12 +9,9 @@ to do next, in under a minute, with no sign-up needed.
 
 ## Background
 
-GreenHealth today is a wide prototype: plant identification, disease detection, a
-garden tracker, care reminders, community posts, an AI assistant, profiles and
-password flows. Several parts overlap (three sign-in systems, an in-memory register
-that forgets users on restart), debug pages are reachable, and the data rules let
-anyone read every profile and disease check. Version 1 narrows the product to the
-flow people actually need and makes it safe to put online.
+The first version was a wide prototype with three sign-in systems, community posts, open debug
+pages, and data rules that let anyone read every profile. Version 1 keeps the part people need,
+which is to check a plant from a photo, and makes it safe to put online.
 
 ## Problem
 
@@ -72,18 +69,18 @@ Should (P1): email reminders, plant history with photos over time.
 
 Could (P2): community, offline install (PWA).
 
-## Success metrics (measured, not assumed)
+## How we know it works
 
-- Identification and diagnosis checked on a fixed, licensed set of 30 photos with known
-  labels (`eval/`): top-1 and top-3 match rates reported with the date and model.
-- Time to result (median, 95th percentile) from server logs.
-- Zero axe violations; Lighthouse accessibility 100 on the main pages.
-- No high or critical `npm audit` findings; Firestore rules tests all pass.
+| Measure | Goal | Today (2026-12-26) |
+| --- | --- | --- |
+| A sick plant shown as healthy | As few as possible. This is the worst mistake | Not measured. `npm run eval` measures it |
+| Healthy plants left alone, plant named right | Reported with the date and model | Not measured |
+| Unclear photo or missing answer shown as healthy | Never | Fixed and tested. It happened before December 26 |
+| One visitor going past the hourly limit | Never, on any number of server copies | Fixed and tested, needs Redis when online |
+| Time to a result | Measured on the live site | Not measured |
 
-## Dependencies and open questions
+## Open
 
-- The Google API key in the repository history is no longer active (owner, 2026-11-28).
-- Gemini usage: a paid tier with a spend cap, or a clear notice if the free tier may
-  use uploads for training.
-- Image hosting: Cloudinary free plan (Firebase Storage on new projects needs the paid
-  Blaze plan).
+- Put it online: Vercel, Firebase rules, a Gemini key with a spending limit, and Redis.
+- Run the accuracy test, then write the result here, good or bad.
+- Email reminders, and end-to-end tests.
