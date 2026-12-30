@@ -110,3 +110,6 @@ analyze
 *.key
 *.crt
 *.pem
+
+# The built tour page
+/tour/dist/

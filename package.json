@@ -11,7 +11,8 @@
     "firebase:emulators": "firebase emulators:start",
     "deploy:rules": "firebase deploy --only firestore,storage",
     "test": "vitest run",
-    "eval": "vitest run --config eval/vitest.config.ts"
+    "eval": "vitest run --config eval/vitest.config.ts",
+    "tour": "vite build --config tour/vite.config.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
