@@ -1,6 +1,6 @@
 # GreenHealth: product requirements
 
-Status: built, not online yet · Owner: Aayush Modi · Last updated: 2026-12-26
+Status: built, not online yet · Owner: Aayush Modi · Last updated: 2026-12-30
 
 ## One line
 
@@ -81,6 +81,8 @@ Could (P2): community, offline install (PWA).
 
 ## Open
 
+- Before it goes online: let people delete their account and data, and add a privacy page. Both are
+  P0 above and neither is built yet.
 - Put it online: Vercel, Firebase rules, a Gemini key with a spending limit, and Redis.
 - Run the accuracy test, then write the result here, good or bad.
 - Email reminders, and end-to-end tests.

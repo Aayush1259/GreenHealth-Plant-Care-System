@@ -1,6 +1,6 @@
 # GreenHealth: technical design
 
-Status: matches the code · Owner: Aayush Modi · Last updated: 2026-12-26 · Rules: `docs/STANDARDS.md`
+Status: matches the code · Owner: Aayush Modi · Last updated: 2026-12-30 · Rules: `docs/STANDARDS.md`
 
 ## Overview
 
@@ -28,6 +28,7 @@ flowchart LR
 | Limits are counted in Redis | Vercel runs many short-lived copies. In memory, each copy allows the full limit | Memory only, or a Firestore write per call |
 | The check and the count are one Lua script | Two calls at the same moment can't both take the last place | Read, then write |
 | Redis down: count in memory | The app keeps working and is still limited | Turning checks off, or no limit |
+| A repeating reminder keeps its first date (`firstDue`) | Counting from the last date turned the 31st into the 28th for good after February | Counting from the last date, or a list of all future dates |
 | No queue and no webhooks | One request gives one answer, and nothing outside calls back | Extra parts to run and secure |
 
 ## Limits
