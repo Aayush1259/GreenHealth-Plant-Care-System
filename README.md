@@ -3,7 +3,10 @@
 Take a photo of a houseplant and find out what it is, what is wrong with it, and what
 to do next. Built with Next.js, Firebase and Google Gemini.
 
-**Live demo:** not online yet. You can [run it on your computer](#run-it-locally). **Status:** being rebuilt into v1.0. What is
+**[Take the tour](https://aayush1259.github.io/GreenHealth-Plant-Care-System/)**: the app's own screens in a phone, with
+sample answers and no AI. The full app is not online yet, but you can [run it on your computer](#run-it-locally).
+
+**Status:** being rebuilt into v1.0. What is
 changing and why: [PRD](docs/PRD.md) · [technical design](docs/TRD.md) ·
 [plan](docs/PLAN.md) · [engineering standards](docs/STANDARDS.md).
 
@@ -15,7 +18,8 @@ changing and why: [PRD](docs/PRD.md) · [technical design](docs/TRD.md) ·
   with the model's own confidence when it gives one.
 - **Garden**: save plants with a photo and set care reminders. A repeating reminder moves to
   its next date when you tick it (Firebase Auth and Firestore).
-- **Photos** are made smaller in the browser, which also drops hidden data such as GPS.
+- **Photos** are made smaller in the browser, which also drops hidden data such as GPS. A HEIC photo
+  that the browser cannot open is sent as it is.
   Garden and profile photos are stored in Cloudinary; photos you only check are not stored.
 - **Any screen**: phones, foldables, tablets and desktop, and it can be installed as an app.
   Reminders show while the app is open; background checks depend on the browser.
@@ -69,6 +73,7 @@ npm test          # Vitest: AI safety checks, both AI flows (Gemini mocked), sig
 npm run typecheck
 npm run build
 npm run eval      # accuracy on 54 labelled photos. Needs a Gemini key and makes 54 calls
+npm run tour      # builds the tour page from the app's own screens, into tour/dist
 ```
 
 `npm run eval` sends 54 photos of 13 kinds of plant (34 sick, 20 healthy) from the public
