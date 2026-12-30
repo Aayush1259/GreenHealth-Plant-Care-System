@@ -3,7 +3,7 @@
 Take a photo of a houseplant and find out what it is, what is wrong with it, and what
 to do next. Built with Next.js, Firebase and Google Gemini.
 
-**Live demo:** coming soon (Vercel). **Status:** being rebuilt into v1.0. What is
+**Live demo:** not online yet. You can [run it on your computer](#run-it-locally). **Status:** being rebuilt into v1.0. What is
 changing and why: [PRD](docs/PRD.md) · [technical design](docs/TRD.md) ·
 [plan](docs/PLAN.md) · [engineering standards](docs/STANDARDS.md).
 
@@ -103,6 +103,21 @@ here can be higher than in real use.
   referrer and permissions policies. AI output is shown as plain text, never run.
 - **Dependencies:** `npm audit` reports no known vulnerabilities. There are no admin pages,
   webhooks or API routes; the server functions are the two AI checks and upload signing.
+
+## Words used here
+
+| Word | What it means |
+| --- | --- |
+| Gemini | Google's AI model. It looks at the photo and answers in text |
+| Firebase Auth and Firestore | Google services for sign-in and for storing data |
+| Cloudinary | A service that stores photos |
+| Emulator | A copy of Firebase that runs on your own computer, for testing |
+| ID token | A signed pass from sign-in, which the server checks on every AI call |
+| File signature | The first bytes of a file, which show what it really is, whatever its name says |
+| Rate limit and daily cap | The most AI calls one person may make in an hour, and everyone together in a day |
+| Redis | A small, fast store that several copies of the server can share |
+| Signed upload | An upload that the server has approved first |
+| HSTS, Content Security Policy, nosniff | Browser safety rules: always use https, load only files from known places, and never guess a file's type |
 
 ## Still to do in v1.0
 
