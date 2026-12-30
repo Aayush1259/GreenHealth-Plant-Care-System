@@ -81,7 +81,7 @@ export function PhotoPicker({ photo, onPhoto, placeholder, samples = [], disable
         )}
       </div>
 
-      <div className="space-y-4 self-center">
+      <div className="min-w-0 space-y-4 self-center">
         <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))]">
           {cameraOn ? (
             <>
@@ -131,7 +131,7 @@ export function PhotoPicker({ photo, onPhoto, placeholder, samples = [], disable
                     onPhoto(src);
                   }}
                   className={cn(
-                    'relative h-24 w-24 overflow-hidden rounded-md border transition-all hover:border-primary hover:shadow-md',
+                    'relative aspect-square w-24 overflow-hidden rounded-md border transition-all hover:border-primary hover:shadow-md',
                     photo === src && 'ring-2 ring-primary ring-offset-2',
                   )}
                 >
